@@ -45,82 +45,30 @@
       display: block;
     }
 
-    /* Landscape-Only Prompt */
-    #rotate-lock {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: #090b0f;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 32px;
-    }
-    .rotate-icon {
-      width: 64px;
-      height: 40px;
-      border: 3px solid #ff3b30;
-      border-radius: 8px;
-      margin-bottom: 18px;
-      position: relative;
-      animation: tilt 1.8s ease-in-out infinite;
-    }
-    .rotate-icon::after {
-      content: "";
-      position: absolute;
-      right: 5px;
-      top: 50%;
-      width: 4px;
-      height: 10px;
-      background: #ff3b30;
-      border-radius: 2px;
-      transform: translateY(-50%);
-    }
-    @keyframes tilt {
-      0%, 100% { transform: rotate(-90deg); }
-      50% { transform: rotate(0deg); }
-    }
-    #rotate-lock h2 {
-      margin: 0 0 8px 0;
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-    #rotate-lock p {
-      margin: 0;
-      font-size: 14px;
-      color: #9ca3af;
-      max-width: 260px;
-      line-height: 1.45;
-    }
-    @media (orientation: portrait) {
-      #rotate-lock { display: flex; }
-    }
-
-    /* Start Screen (Landscape) */
+    /* Clean Start Screen (Works in Portrait & Landscape) */
     #start-screen {
       position: fixed;
       inset: 0;
       z-index: 40;
       background: #090b0f;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 40px;
-      padding: 24px max(32px, env(safe-area-inset-left)) 24px max(32px, env(safe-area-inset-right));
+      gap: 20px;
+      padding: 24px;
+      text-align: center;
     }
-    .start-left { max-width: 350px; }
-    .start-left h1 {
-      font-size: 40px;
+    .start-info { max-width: 340px; }
+    .start-info h1 {
+      font-size: 42px;
       font-weight: 900;
       margin: 0 0 8px 0;
       letter-spacing: 0.03em;
     }
-    .start-left h1 span { color: #ff3b30; }
-    .start-left p {
-      margin: 0 0 12px 0;
+    .start-info h1 span { color: #ff3b30; }
+    .start-info p {
+      margin: 0 0 14px 0;
       font-size: 14px;
       color: #cbd5e1;
       line-height: 1.45;
@@ -134,23 +82,25 @@
       padding: 9px 12px;
       line-height: 1.4;
     }
-    .start-right {
+    .start-action {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 10px;
+      width: 100%;
+      max-width: 260px;
     }
     #start-btn {
-      padding: 18px 42px;
+      width: 100%;
+      padding: 18px 32px;
       border: none;
       border-radius: 14px;
       background: #ff3b30;
       color: #fff;
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 900;
       letter-spacing: 0.08em;
       cursor: pointer;
-      white-space: nowrap;
     }
     #start-btn:active { transform: scale(0.96); }
     #error-msg {
@@ -158,10 +108,17 @@
       font-size: 12px;
       min-height: 16px;
       text-align: center;
-      max-width: 220px;
     }
 
-    /* Clean, Well-Spaced Landscape HUD */
+    @media (orientation: landscape) {
+      #start-screen {
+        flex-direction: row;
+        text-align: left;
+        gap: 36px;
+      }
+    }
+
+    /* Clean, Well-Spaced Responsive HUD */
     #hud {
       position: fixed;
       inset: 0;
@@ -174,16 +131,17 @@
     .hud-tl {
       position: absolute;
       top: max(14px, env(safe-area-inset-top));
-      left: max(20px, env(safe-area-inset-left));
+      left: max(14px, env(safe-area-inset-left));
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
     }
     .score-pill {
       background: rgba(0, 0, 0, 0.68);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
-      padding: 6px 14px;
+      padding: 6px 13px;
       display: flex;
       align-items: baseline;
       gap: 14px;
@@ -206,7 +164,7 @@
     #streak-badge {
       background: rgba(255, 59, 48, 0.92);
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 4px 10px;
       font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.06em;
@@ -217,52 +175,52 @@
     .hud-tr {
       position: absolute;
       top: max(14px, env(safe-area-inset-top));
-      right: max(20px, env(safe-area-inset-right));
+      right: max(14px, env(safe-area-inset-right));
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       pointer-events: auto;
     }
     .util-btn {
       height: 42px;
       min-width: 42px;
-      padding: 0 12px;
+      padding: 0 10px;
       border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: rgba(0, 0, 0, 0.68);
       color: #fff;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
       cursor: pointer;
     }
     .util-btn:active { background: rgba(255, 255, 255, 0.24); }
 
-    /* Top Center: Calibration Pill & Clean Callout */
+    /* Center Status & Callout */
     #status-pill {
       position: absolute;
-      top: max(16px, env(safe-area-inset-top));
+      top: calc(max(14px, env(safe-area-inset-top)) + 58px);
       left: 50%;
       transform: translateX(-50%);
       background: rgba(0, 0, 0, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 5px 14px;
       font-size: 11px;
       font-weight: 800;
       color: #e5e7eb;
       display: none;
+      white-space: nowrap;
     }
 
     #callout {
       position: absolute;
-      top: max(16px, env(safe-area-inset-top));
+      top: calc(max(14px, env(safe-area-inset-top)) + 58px);
       left: 50%;
       transform: translateX(-50%) scale(0.92);
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       border-left: 3px solid #ff3b30;
       border-right: 3px solid #ff3b30;
       border-radius: 6px;
@@ -270,6 +228,7 @@
       text-align: center;
       opacity: 0;
       transition: opacity 0.12s ease, transform 0.12s ease;
+      white-space: nowrap;
     }
     #callout.show {
       opacity: 1;
@@ -288,21 +247,14 @@
       letter-spacing: 0.08em;
     }
 
-    /* Bottom Left: Ammo + Spaced Weapon Selector */
-    .hud-bl {
-      position: absolute;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      left: max(20px, env(safe-area-inset-left));
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-      pointer-events: auto;
-    }
-
+    /* Portrait-First Bottom Controls (Zero Overlap!) */
+    /* 1. Ammo pill: Left side, above weapon bar */
     #ammo-btn {
-      height: 40px;
-      padding: 0 15px;
+      position: absolute;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);
+      height: 42px;
+      padding: 0 14px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.28);
       border-left: 3px solid #ffd60a;
@@ -314,7 +266,8 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      pointer-events: auto;
     }
     #ammo-btn .w-tag {
       font-size: 11px;
@@ -327,41 +280,13 @@
       font-weight: 700;
     }
 
-    .weapon-bar {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-    .w-btn {
-      height: 42px;
-      padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(0, 0, 0, 0.72);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .w-btn.active {
-      border: 2px solid #ffd60a;
-      background: rgba(255, 214, 10, 0.18);
-      color: #ffd60a;
-    }
-    .w-btn:active { transform: scale(0.95); }
-
-    /* Bottom Right: Clear FIRE / SWING Button */
-    .hud-br {
-      position: absolute;
-      bottom: max(18px, env(safe-area-inset-bottom));
-      right: max(22px, env(safe-area-inset-right));
-      pointer-events: auto;
-    }
+    /* 2. Big FIRE / SWING button: Right side, above weapon bar */
     #fire-btn {
-      width: 90px;
-      height: 90px;
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px);
+      width: 88px;
+      height: 88px;
       border-radius: 50%;
       border: 3px solid rgba(255, 255, 255, 0.92);
       background: radial-gradient(circle at 35% 30%, #ff5252, #c61919);
@@ -373,6 +298,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      pointer-events: auto;
     }
     #fire-btn.pan-mode {
       background: radial-gradient(circle at 35% 30%, #f59e0b, #b45309);
@@ -381,30 +307,82 @@
     #fire-btn:active, #fire-btn.firing {
       transform: scale(0.92);
     }
+
+    /* 3. Spaced Weapon Bar: Full clean row along very bottom */
+    .weapon-bar {
+      position: absolute;
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      pointer-events: auto;
+    }
+    .w-btn {
+      flex: 1;
+      height: 44px;
+      padding: 0 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(0, 0, 0, 0.74);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .w-btn.active {
+      border: 2px solid #ffd60a;
+      background: rgba(255, 214, 10, 0.2);
+      color: #ffd60a;
+    }
+    .w-btn:active { transform: scale(0.95); }
+
+    /* Landscape Automatic Adjustment (Even more open room!) */
+    @media (orientation: landscape) {
+      .hud-tl { flex-direction: row; align-items: center; }
+      #status-pill, #callout { top: max(16px, env(safe-area-inset-top)); }
+
+      .weapon-bar {
+        right: auto;
+        justify-content: flex-start;
+        gap: 9px;
+      }
+      .w-btn {
+        flex: 0 0 auto;
+        padding: 0 13px;
+      }
+      #ammo-btn {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 54px);
+      }
+      #fire-btn {
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        width: 92px;
+        height: 92px;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Landscape Lock -->
-  <div id="rotate-lock">
-    <div class="rotate-icon"></div>
-    <h2>ROTATE TO LANDSCAPE</h2>
-    <p>Turn your phone sideways to play Tag Cam in full-screen POV.</p>
-  </div>
-
   <video id="video" autoplay playsinline webkit-playsinline muted disablepictureinpicture></video>
   <canvas id="overlay"></canvas>
 
-  <!-- Start Screen -->
+  <!-- Simple 1-Tap Start Screen -->
   <div id="start-screen">
-    <div class="start-left">
+    <div class="start-info">
       <h1>TAG <span>CAM</span></h1>
-      <p>First-person POV live shooting. Drag anywhere to aim, switch between 4 guns or the cast-iron Pan, and watch their life bar drop.</p>
+      <p>Play directly in vertical or horizontal view. Drag anywhere to aim, switch between 4 guns or the Pan, and drop their life bar.</p>
       <div class="consent">
         Virtual game only — no real weapons, no login, and no photos or video saved or uploaded. Only play with friends who agreed.
       </div>
     </div>
-    <div class="start-right">
+    <div class="start-action">
       <button id="start-btn">PLAY NOW</button>
       <div id="error-msg"></div>
     </div>
@@ -434,26 +412,23 @@
     </div>
 
     <div class="hud-tr">
-      <button id="center-btn" class="util-btn" aria-label="Center Aim">⌖ AIM</button>
-      <button id="flip-btn" class="util-btn" aria-label="Flip Camera">↻ CAM</button>
+      <button id="center-btn" class="util-btn" aria-label="Center Aim">⌖</button>
+      <button id="flip-btn" class="util-btn" aria-label="Flip Camera">↻</button>
       <button id="mute-btn" class="util-btn" aria-label="Sound">🔊</button>
     </div>
 
-    <div class="hud-bl">
-      <button id="ammo-btn" aria-label="Reload">
-        <span class="w-tag">PISTOL</span> 15<span class="w-max">/15</span>
-      </button>
-      <div class="weapon-bar">
-        <button class="w-btn active" data-w="0">PISTOL</button>
-        <button class="w-btn" data-w="1">SMG</button>
-        <button class="w-btn" data-w="2">SHOTGUN</button>
-        <button class="w-btn" data-w="3">SNIPER</button>
-        <button class="w-btn" data-w="4">🍳 PAN</button>
-      </div>
-    </div>
+    <button id="ammo-btn" aria-label="Reload">
+      <span class="w-tag">PISTOL</span> 15<span class="w-max">/15</span>
+    </button>
 
-    <div class="hud-br">
-      <button id="fire-btn">FIRE</button>
+    <button id="fire-btn">FIRE</button>
+
+    <div class="weapon-bar">
+      <button class="w-btn active" data-w="0">PISTOL</button>
+      <button class="w-btn" data-w="1">SMG</button>
+      <button class="w-btn" data-w="2">SHOTGUN</button>
+      <button class="w-btn" data-w="3">SNIPER</button>
+      <button class="w-btn" data-w="4">🍳 PAN</button>
     </div>
   </div>
 
@@ -544,7 +519,7 @@
 
     // Movable Aim
     let aimX = window.innerWidth * 0.5;
-    let aimY = window.innerHeight * 0.48;
+    let aimY = window.innerHeight * 0.45;
     let aimTouchId = null;
     let prevTX = 0, prevTY = 0;
 
@@ -557,14 +532,14 @@
     let hitMarkAt = 0;
     let hitMarkHead = false;
     let calloutTimer = null;
-    let muzzleWorld = { x: window.innerWidth * 0.63, y: window.innerHeight * 0.7 };
+    let muzzleWorld = { x: window.innerWidth * 0.55, y: window.innerHeight * 0.72 };
 
     let tracers = [];
     let puffs = [];
     let shells = [];
     let popups = [];
 
-    // Tracked People (ZERO body colors — ONLY floating HP bar above head)
+    // Tracked People (ZERO body colors — ONLY floating life bar above head)
     let targets = []; // { lm, targetLm, cx, cy, hp, dead, deadAt, lastSeen }
 
     // Pre-cached Web Audio
@@ -620,7 +595,6 @@
       }
     }
 
-    // Iconic Cast-Iron Pan Whoosh & Metallic CLANG!
     function playPanWhoosh() {
       if (muted || !audioCtx || !noiseBuf) return;
       const now = audioCtx.currentTime;
@@ -645,7 +619,6 @@
     function playPanClang(isHead) {
       if (muted || !audioCtx) return;
       const now = audioCtx.currentTime;
-      // Inharmonic metallic partials = classic frying pan BONK/CLANG!
       const freqs = isHead ? [510, 825, 1390, 2120] : [415, 675, 1140, 1780];
       freqs.forEach((f, idx) => {
         const osc = audioCtx.createOscillator();
@@ -710,7 +683,6 @@
       osc.stop(now + 0.055);
     }
 
-    // Safe rounded rect helper for all browsers
     function rRect(x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -730,7 +702,7 @@
       weaponBtns.forEach((b, i) => b.classList.toggle("active", i === wIdx));
 
       if (w.melee) {
-        ammoBtn.innerHTML = `<span class="w-tag">CAST-IRON PAN</span> MELEE <span class="w-max">∞</span>`;
+        ammoBtn.innerHTML = `<span class="w-tag">PAN</span> MELEE <span class="w-max">∞</span>`;
         fireBtn.textContent = "SWING";
         fireBtn.classList.add("pan-mode");
       } else {
@@ -915,15 +887,17 @@
       });
     }
 
-    // --- FIRST-PERSON POV HAND + ALL 5 WEAPONS (INCLUDING CAST-IRON PAN) ---
+    // --- FIRST-PERSON POV HAND + ALL 5 WEAPONS (ADAPTS TO PORTRAIT & LANDSCAPE) ---
     function drawPOVHandAndWeapon(now) {
       const w = WEAPONS[wIdx];
       const sw = canvas.width;
       const sh = canvas.height;
-      const unit = Math.min(sh / 390, 1.25);
+      const isPortrait = sh > sw;
 
-      const anchorX = sw * 0.64;
-      const anchorY = sh + 8 * unit;
+      const unit = isPortrait ? Math.min(sw / 360, 1.05) : Math.min(sh / 390, 1.22);
+      const anchorX = isPortrait ? sw * 0.54 : sw * 0.64;
+      const anchorY = isPortrait ? sh - 44 * unit : sh + 8 * unit;
+
       const dx = (aimX - anchorX) / sw;
       const dy = (aimY - sh * 0.5) / sh;
       const swayX = Math.sin(now * 0.0026) * 3 * unit;
@@ -941,12 +915,11 @@
         const elapsed = now - panSwingStart;
         if (elapsed >= 0 && elapsed < PAN_SWING_MS) {
           const p = elapsed / PAN_SWING_MS;
-          // Fast whip forward (0 -> 0.35), smooth return (0.35 -> 1)
           swingT = p < 0.35 ? Math.sin((p / 0.35) * Math.PI * 0.5) : Math.cos(((p - 0.35) / 0.65) * Math.PI * 0.5);
         }
 
-        const px = anchorX + 34 * unit + dx * 45 * unit + swayX - swingT * 145 * unit;
-        const py = anchorY + dy * 20 * unit + swayY - swingT * 42 * unit;
+        const px = anchorX + 26 * unit + dx * 40 * unit + swayX - swingT * 135 * unit;
+        const py = anchorY + dy * 20 * unit + swayY - swingT * 40 * unit;
         const rot = 0.16 + dx * 0.25 - swingT * 1.18;
 
         ctx.save();
@@ -954,46 +927,37 @@
         ctx.rotate(rot);
         ctx.scale(unit, unit);
 
-        // Forearm sleeve
         ctx.fillStyle = "#171a20";
         ctx.beginPath();
-        ctx.moveTo(-20, 26); ctx.lineTo(36, 26); ctx.lineTo(22, -40); ctx.lineTo(-14, -36);
+        ctx.moveTo(-20, 48); ctx.lineTo(36, 48); ctx.lineTo(22, -40); ctx.lineTo(-14, -36);
         ctx.closePath();
         ctx.fill();
 
-        // Cast-iron pan handle
         ctx.fillStyle = "#1c1f24";
         rRect(-9, -112, 18, 96, 6);
         ctx.fill();
         ctx.fillStyle = "#2d333d";
         ctx.fillRect(-4, -106, 8, 60);
 
-        // Pan circular cast-iron skillet head
-        // Outer iron rim
         ctx.fillStyle = "#15181d";
         ctx.beginPath();
-        ctx.ellipse(0, -162, 64, 58, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -162, 62, 56, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        // Rim metallic highlight
         ctx.strokeStyle = "#4b5563";
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // Inner dark seasoned iron dish
         ctx.fillStyle = "#22262e";
         ctx.beginPath();
-        ctx.ellipse(0, -162, 52, 46, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -162, 50, 44, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Subtle sheen arc on iron surface
         ctx.strokeStyle = "rgba(255,255,255,0.14)";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, -162, 38, -Math.PI * 0.8, -Math.PI * 0.25);
+        ctx.arc(0, -162, 36, -Math.PI * 0.8, -Math.PI * 0.25);
         ctx.stroke();
 
-        // Gloved hand gripping pan handle
         ctx.fillStyle = "#2b2f38";
         rRect(-21, -66, 42, 44, 11);
         ctx.fill();
@@ -1011,19 +975,18 @@
       }
 
       // Firearms Rendering (Pistol, SMG, Shotgun, Sniper)
-      const gx = anchorX + dx * 55 * unit + swayX;
-      const gy = anchorY + dy * 24 * unit + swayY + recoil * 1.45 * unit + reloadDip;
-      const angle = dx * 0.42 - 0.10 - recoil * 0.006;
+      const gx = anchorX + dx * 48 * unit + swayX;
+      const gy = anchorY + dy * 22 * unit + swayY + recoil * 1.4 * unit + reloadDip;
+      const angle = dx * 0.38 - 0.08 - recoil * 0.006;
 
       ctx.save();
       ctx.translate(gx, gy);
       ctx.rotate(angle);
       ctx.scale(unit, unit);
 
-      // Tactical forearm sleeve
       ctx.fillStyle = "#171a20";
       ctx.beginPath();
-      ctx.moveTo(-24, 24); ctx.lineTo(42, 24); ctx.lineTo(28, -42); ctx.lineTo(-16, -38);
+      ctx.moveTo(-24, 50); ctx.lineTo(42, 50); ctx.lineTo(28, -42); ctx.lineTo(-16, -38);
       ctx.closePath();
       ctx.fill();
 
@@ -1042,14 +1005,12 @@
         ctx.fillRect(-15, slideY, 30, 84);
         ctx.fillStyle = "#5b6475";
         ctx.fillRect(-9, slideY, 18, 76);
-        // Sights
         ctx.fillStyle = "#e5e7eb";
         ctx.fillRect(-10, slideY + 75, 3, 3);
         ctx.fillRect(7, slideY + 75, 3, 3);
         ctx.fillRect(-1.5, slideY + 3, 3, 3);
         muzzleLocalY = -134;
       } else if (w.id === "smg") {
-        // Compact dark Micro SMG + extended barrel shroud
         ctx.fillStyle = "#181b22";
         ctx.fillRect(-19, -148, 38, 120);
         const boltY = -148 + slideKick * 0.9;
@@ -1057,42 +1018,34 @@
         ctx.fillRect(-12, boltY, 24, 96);
         ctx.fillStyle = "#111318";
         ctx.fillRect(-7, -172, 14, 26);
-        // Red dot sight box
         ctx.fillStyle = "#0f1116";
         ctx.fillRect(-9, -76, 18, 16);
         ctx.fillStyle = "#ff3b30";
         ctx.fillRect(-2, -70, 4, 4);
         muzzleLocalY = -176;
       } else if (w.id === "shotgun") {
-        // Heavy tactical shotgun + pump forend
         ctx.fillStyle = "#191c22";
         ctx.fillRect(-20, -104, 40, 108);
-        // Pump grip (warm tactical brown-grey)
         const pumpShift = slideKick * 1.2;
         ctx.fillStyle = "#4b382a";
         rRect(-18, -158 + pumpShift, 36, 56, 6);
         ctx.fill();
-        // Ribbed pump lines
         ctx.fillStyle = "rgba(0,0,0,0.4)";
         for (let y = -150 + pumpShift; y <= -112 + pumpShift; y += 8) {
           ctx.fillRect(-16, y, 32, 3);
         }
-        // Heavy twin barrel
         ctx.fillStyle = "#4b5563";
         ctx.fillRect(-12, -192, 24, 44);
         ctx.fillStyle = "#111";
         ctx.fillRect(-7, -192, 14, 10);
         muzzleLocalY = -196;
       } else if (w.id === "sniper") {
-        // Tactical bolt-action sniper + scope
-        ctx.fillStyle = "#1a201c"; // Matte olive-dark chassis
+        ctx.fillStyle = "#1a201c";
         ctx.fillRect(-17, -118, 34, 120);
         ctx.fillStyle = "#374151";
         ctx.fillRect(-6, -214, 12, 104);
-        // Muzzle brake
         ctx.fillStyle = "#1f2937";
         ctx.fillRect(-10, -222, 20, 12);
-        // Scope body + optic glint
         ctx.fillStyle = "#111827";
         ctx.beginPath();
         ctx.arc(0, -112, 20, 0, Math.PI * 2);
@@ -1162,13 +1115,11 @@
 
       initAudio();
 
-      // Handle Cast-Iron Pan Swing
       if (w.melee) {
         lastShot = now;
         panSwingStart = now;
         if (navigator.vibrate) navigator.vibrate(25);
 
-        // Generous swing arc around crosshair
         let hitTarget = null;
         let zone = null;
         const probes = [
@@ -1224,7 +1175,6 @@
         return;
       }
 
-      // Handle Firearms
       if (w.ammo <= 0) { triggerReload(); return; }
 
       lastShot = now;
@@ -1339,7 +1289,6 @@
       recoil *= 0.78;
       slideKick *= 0.68;
 
-      // Adaptive AI body detection (zero hang)
       if (poseLandmarker && now >= nextDetectAt && video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const t0 = performance.now();
@@ -1488,7 +1437,7 @@
       // 6. First-Person POV Hand + Weapon / Pan
       drawPOVHandAndWeapon(now);
 
-      // 7. Movable Crosshair (adapts for Shotgun spread / Pan ring)
+      // 7. Movable Crosshair
       const w = WEAPONS[wIdx];
       const gap = (w.id === "shotgun" ? 16 : 7) + recoil * 0.45;
       ctx.save();
@@ -1527,7 +1476,6 @@
         ctx.fill();
       }
 
-      // Tactile X Hitmarker on Hit
       if (now - hitMarkAt < 150) {
         ctx.globalAlpha = 1 - (now - hitMarkAt) / 150;
         ctx.strokeStyle = hitMarkHead ? "#ff3b30" : "#ffffff";
@@ -1598,15 +1546,12 @@
       errorMsg.textContent = "";
       initAudio();
       try {
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock("landscape").catch(() => {});
-        }
         await startCamera(facingMode);
         startScreen.style.display = "none";
         hud.style.display = "block";
         resize();
         aimX = canvas.width * 0.5;
-        aimY = canvas.height * 0.48;
+        aimY = canvas.height * 0.45;
         updateWeaponUI();
         loadTracker();
         requestAnimationFrame(render);
@@ -1636,7 +1581,7 @@
     });
 
     ammoBtn.addEventListener("click", triggerReload);
-    centerBtn.addEventListener("click", () => { aimX = canvas.width * 0.5; aimY = canvas.height * 0.48; });
+    centerBtn.addEventListener("click", () => { aimX = canvas.width * 0.5; aimY = canvas.height * 0.45; });
     flipBtn.addEventListener("click", async () => {
       facingMode = facingMode === "environment" ? "user" : "environment";
       await startCamera(facingMode);
