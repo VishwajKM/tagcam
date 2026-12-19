@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tag Cam — Throw Edition</title>
+  <title>Tag Cam — 2P Live</title>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -11,6 +12,12 @@
       -webkit-user-select: none;
       user-select: none;
       touch-action: none;
+    }
+
+    input {
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
     }
 
     html, body {
@@ -35,7 +42,7 @@
       pointer-events: none;
     }
 
-    /* 60 FPS overlay: floating life/DEAD tags, flying objects, POV hand, crosshair */
+    /* 60 FPS overlay: enemy life bar / DEAD tag, flying items, POV hand, crosshair */
     #overlay {
       position: fixed;
       inset: 0;
@@ -45,77 +52,179 @@
       display: block;
     }
 
-    /* 1-Tap Start Screen (Works in Portrait & Landscape) */
+    /* Red edge vignette flash when YOU get hit */
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: inset 0 0 85px 28px rgba(255, 45, 32, 0.85);
+      transition: opacity 0.25s ease-out;
+    }
+
+    /* Direct Start / 2P Lobby Screen (No Login) */
     #start-screen {
       position: fixed;
       inset: 0;
-      z-index: 40;
+      z-index: 50;
       background: #090b0f;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      padding: 24px;
+      padding: 22px;
       text-align: center;
+      overflow-y: auto;
+      touch-action: pan-y;
     }
-    .start-info { max-width: 340px; }
-    .start-info h1 {
-      font-size: 42px;
-      font-weight: 900;
-      margin: 0 0 8px 0;
-      letter-spacing: 0.03em;
-    }
-    .start-info h1 span { color: #f59e0b; }
-    .start-info p {
-      margin: 0 0 14px 0;
-      font-size: 14px;
-      color: #cbd5e1;
-      line-height: 1.45;
-    }
-    .consent {
-      font-size: 12px;
-      color: #94a3b8;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 9px 12px;
-      line-height: 1.4;
-    }
-    .start-action {
+
+    .lobby-card {
+      width: 100%;
+      max-width: 340px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 260px;
+      gap: 14px;
     }
-    #start-btn {
+
+    .brand-title {
+      font-size: 40px;
+      font-weight: 900;
+      margin: 0;
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+    .brand-title span { color: #f59e0b; }
+
+    .brand-sub {
+      margin: -4px 0 2px 0;
+      font-size: 13px;
+      color: #9ca3af;
+      line-height: 1.4;
+    }
+
+    /* Direct Invite Banner (shown automatically when opening a shared ?room= link) */
+    #invite-box {
+      display: none;
+      background: rgba(76, 217, 100, 0.14);
+      border: 2px solid #4cd964;
+      border-radius: 14px;
+      padding: 14px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #invite-box .inv-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #86efac;
+      letter-spacing: 0.08em;
+    }
+    #invite-join-btn {
       width: 100%;
-      padding: 18px 32px;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #34c759;
+      color: #061409;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    #invite-join-btn:active { transform: scale(0.97); }
+
+    #create-btn {
+      width: 100%;
+      padding: 17px 20px;
       border: none;
       border-radius: 14px;
       background: #f59e0b;
       color: #111;
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 900;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       cursor: pointer;
     }
-    #start-btn:active { transform: scale(0.96); }
+    #create-btn:active { transform: scale(0.97); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #6b7280;
+      letter-spacing: 0.08em;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .join-row {
+      display: flex;
+      gap: 10px;
+    }
+    #code-input {
+      flex: 1;
+      min-width: 0;
+      height: 52px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      text-align: center;
+      outline: none;
+    }
+    #code-input:focus { border-color: #f59e0b; }
+
+    #join-btn {
+      height: 52px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    #join-btn:active { transform: scale(0.96); }
+
+    #solo-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 10px;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    #solo-btn:active { background: rgba(255, 255, 255, 0.08); }
+
+    .consent {
+      font-size: 11px;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.4;
+    }
+
     #error-msg {
       color: #ff6b6b;
       font-size: 12px;
+      font-weight: 700;
       min-height: 16px;
-      text-align: center;
-    }
-
-    @media (orientation: landscape) {
-      #start-screen {
-        flex-direction: row;
-        text-align: left;
-        gap: 36px;
-      }
     }
 
     /* Clean, Well-Spaced Responsive HUD */
@@ -127,71 +236,92 @@
       display: none;
     }
 
-    /* Top Left: Score + Eliminated Count + Streak */
+    /* Top Left: YOUR Live HP + Match Score */
     .hud-tl {
       position: absolute;
-      top: max(14px, env(safe-area-inset-top));
-      left: max(14px, env(safe-area-inset-left));
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
+      gap: 6px;
     }
-    .score-pill {
-      background: rgba(0, 0, 0, 0.7);
+
+    .my-hp-card {
+      background: rgba(0, 0, 0, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
-      padding: 6px 13px;
+      padding: 7px 11px;
+      min-width: 132px;
+    }
+    .hp-head {
       display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-    .metric { display: flex; flex-direction: column; }
-    .metric .lbl {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #9ca3af;
-      text-transform: uppercase;
-    }
-    .metric .val {
-      font-size: 19px;
-      font-weight: 900;
-      line-height: 1.1;
-    }
-    #score-val { color: #4cd964; }
-    #ko-val { color: #ff453a; }
-
-    #streak-badge {
-      background: rgba(245, 158, 11, 0.94);
-      color: #111;
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 11px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
       font-weight: 900;
       letter-spacing: 0.06em;
-      display: none;
+      margin-bottom: 4px;
+    }
+    .hp-head .tag { color: #9ca3af; }
+    #my-hp-num { color: #fff; font-size: 12px; }
+    .hp-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+    #my-hp-fill {
+      width: 100%;
+      height: 100%;
+      background: #34c759;
+      transition: width 0.14s ease, background 0.2s ease;
     }
 
-    /* Top Right: Spaced Utility Buttons */
-    .hud-tr {
-      position: absolute;
-      top: max(14px, env(safe-area-inset-top));
-      right: max(14px, env(safe-area-inset-right));
+    .score-strip {
       display: flex;
       align-items: center;
       gap: 8px;
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      width: fit-content;
+    }
+    .score-strip .me { color: #4cd964; }
+    .score-strip .vs { color: #6b7280; }
+    .score-strip .op { color: #ff453a; }
+
+    /* Top Right: Room Badge + Share + Utility Buttons */
+    .hud-tr {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
       pointer-events: auto;
     }
+
+    .util-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .util-btn {
-      height: 40px;
-      min-width: 40px;
-      padding: 0 10px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(0, 0, 0, 0.7);
+      height: 38px;
+      min-width: 38px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(0, 0, 0, 0.72);
       color: #fff;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -199,17 +329,79 @@
       cursor: pointer;
     }
     .util-btn:active { background: rgba(255, 255, 255, 0.24); }
-    #reset-btn {
-      border-color: rgba(255, 69, 58, 0.65);
-      color: #ff6961;
+
+    #room-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px;
+      padding: 5px 10px;
       font-size: 11px;
+      font-weight: 900;
       letter-spacing: 0.05em;
+      cursor: pointer;
     }
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+    .conn-dot.live { background: #34c759; }
+    .share-tag {
+      color: #fbbf24;
+      text-decoration: underline;
+      margin-left: 2px;
+    }
+
+    /* Waiting Banner (only while waiting for Player 2 to join) */
+    #wait-banner {
+      position: absolute;
+      top: calc(max(12px, env(safe-area-inset-top)) + 96px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 11, 15, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+      min-width: 220px;
+    }
+    #wait-banner .w-code {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: #fbbf24;
+    }
+    #wait-banner .w-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    #share-invite-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 9px;
+      background: #25d366;
+      color: #06180d;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    #share-invite-btn:active { transform: scale(0.95); }
 
     /* Status & Hit Callout */
     #status-pill {
       position: absolute;
-      top: calc(max(14px, env(safe-area-inset-top)) + 58px);
+      top: calc(max(12px, env(safe-area-inset-top)) + 58px);
       left: 50%;
       transform: translateX(-50%);
       background: rgba(0, 0, 0, 0.78);
@@ -225,14 +417,14 @@
 
     #callout {
       position: absolute;
-      top: calc(max(14px, env(safe-area-inset-top)) + 58px);
+      top: 22%;
       left: 50%;
       transform: translateX(-50%) scale(0.92);
       background: rgba(0, 0, 0, 0.84);
-      border-left: 3px solid #ff3b30;
-      border-right: 3px solid #ff3b30;
+      border-left: 3px solid #f59e0b;
+      border-right: 3px solid #f59e0b;
       border-radius: 6px;
-      padding: 5px 18px;
+      padding: 6px 18px;
       text-align: center;
       opacity: 0;
       transition: opacity 0.12s ease, transform 0.12s ease;
@@ -245,7 +437,7 @@
     #callout-title {
       font-size: 15px;
       font-weight: 900;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.09em;
       color: #fff;
     }
     #callout-sub {
@@ -254,6 +446,50 @@
       color: #4cd964;
       letter-spacing: 0.08em;
     }
+
+    /* Round End Overlay (YOU ARE DEAD / YOU WIN + Instant Rematch) */
+    #round-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(8, 10, 14, 0.62);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      pointer-events: auto;
+    }
+    #round-overlay.win { background: rgba(6, 22, 12, 0.52); }
+    #round-overlay.dead { background: rgba(32, 6, 6, 0.68); }
+
+    #round-title {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.05;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.9);
+    }
+    #round-sub {
+      font-size: 14px;
+      font-weight: 800;
+      color: #e5e7eb;
+      max-width: 280px;
+    }
+    #rematch-btn {
+      padding: 15px 34px;
+      border: none;
+      border-radius: 14px;
+      background: #f59e0b;
+      color: #111;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    #rematch-btn:active { transform: scale(0.96); }
 
     /* Big Clear THROW Button */
     #throw-btn {
@@ -320,17 +556,10 @@
     /* Landscape Automatic Adjustment */
     @media (orientation: landscape) {
       .hud-tl { flex-direction: row; align-items: center; }
-      #status-pill, #callout { top: max(16px, env(safe-area-inset-top)); }
-
-      .item-bar {
-        right: auto;
-        justify-content: flex-start;
-        gap: 12px;
-      }
-      .i-btn {
-        flex: 0 0 auto;
-        padding: 0 18px;
-      }
+      .hud-tr { flex-direction: row; align-items: center; }
+      #wait-banner { top: max(12px, env(safe-area-inset-top)); flex-direction: row; padding: 8px 14px; }
+      .item-bar { right: auto; justify-content: flex-start; gap: 12px; }
+      .i-btn { flex: 0 0 auto; padding: 0 18px; }
       #throw-btn {
         right: max(24px, env(safe-area-inset-right));
         bottom: max(18px, env(safe-area-inset-bottom));
@@ -344,18 +573,34 @@
 
   <video id="video" autoplay playsinline webkit-playsinline muted disablepictureinpicture></video>
   <canvas id="overlay"></canvas>
+  <div id="damage-vignette"></div>
 
-  <!-- Simple 1-Tap Start Screen -->
+  <!-- Zero-Login Direct 2P Start Screen -->
   <div id="start-screen">
-    <div class="start-info">
-      <h1>TAG <span>CAM</span></h1>
-      <p>Aim and throw your Pan, Stone, or Beer Bottle. Once a target is out, they stay <b>DEAD</b> all round—pan away and hunt the next person.</p>
+    <div class="lobby-card">
+      <h1 class="brand-title">TAG <span>CAM</span></h1>
+      <p class="brand-sub">2-Player Live AR Duel • Pan, Stone &amp; Bottle • No Login</p>
+
+      <!-- Auto-shown if opened from a friend's invite link -->
+      <div id="invite-box">
+        <div class="inv-label" id="invite-label">MATCH #0000 READY</div>
+        <button id="invite-join-btn">JOIN 2P MATCH</button>
+      </div>
+
+      <button id="create-btn">CREATE 2P MATCH</button>
+
+      <div class="divider">OR ENTER 4-DIGIT CODE</div>
+
+      <div class="join-row">
+        <input id="code-input" type="tel" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off" />
+        <button id="join-btn">JOIN</button>
+      </div>
+
+      <button id="solo-btn">SOLO PRACTICE (1 PHONE)</button>
+
       <div class="consent">
         Virtual game only — no real objects thrown, no login, and no photos or video saved or uploaded. Only play with friends who agreed.
       </div>
-    </div>
-    <div class="start-action">
-      <button id="start-btn">PLAY NOW</button>
       <div id="error-msg"></div>
     </div>
   </div>
@@ -363,31 +608,45 @@
   <!-- Game HUD -->
   <div id="hud">
     <div class="hud-tl">
-      <div class="score-pill">
-        <div class="metric">
-          <span class="lbl">Score</span>
-          <span class="val" id="score-val">0</span>
+      <div class="my-hp-card">
+        <div class="hp-head">
+          <span class="tag" id="my-hp-label">YOUR LIFE</span>
+          <span id="my-hp-num">100%</span>
         </div>
-        <div class="metric">
-          <span class="lbl">Dead</span>
-          <span class="val" id="ko-val">0</span>
-        </div>
+        <div class="hp-track"><div id="my-hp-fill"></div></div>
       </div>
-      <div id="streak-badge">x2 STREAK</div>
+      <div class="score-strip" id="score-strip">
+        <span class="me">YOU <b id="my-wins">0</b></span>
+        <span class="vs">-</span>
+        <span class="op"><b id="op-wins">0</b> P2</span>
+      </div>
+    </div>
+
+    <div class="hud-tr">
+      <div class="util-row">
+        <button id="center-btn" class="util-btn" aria-label="Center Aim">⌖</button>
+        <button id="flip-btn" class="util-btn" aria-label="Flip Camera">↻</button>
+        <button id="mute-btn" class="util-btn" aria-label="Sound">🔊</button>
+      </div>
+      <div id="room-pill" title="Tap to share invite link">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span id="room-text">ROOM ----</span>
+        <span class="share-tag" id="share-mini">SHARE</span>
+      </div>
+    </div>
+
+    <!-- Waiting for P2 Banner -->
+    <div id="wait-banner">
+      <div class="w-sub">WAITING FOR PLAYER 2</div>
+      <div class="w-code" id="wait-code">----</div>
+      <button id="share-invite-btn">SHARE JOIN LINK</button>
     </div>
 
     <div id="status-pill">Calibrating…</div>
 
     <div id="callout">
-      <div id="callout-title">ELIMINATED</div>
-      <div id="callout-sub">MOVE TO NEXT TARGET</div>
-    </div>
-
-    <div class="hud-tr">
-      <button id="reset-btn" class="util-btn" aria-label="New Game">NEW</button>
-      <button id="center-btn" class="util-btn" aria-label="Center Aim">⌖</button>
-      <button id="flip-btn" class="util-btn" aria-label="Flip Camera">↻</button>
-      <button id="mute-btn" class="util-btn" aria-label="Sound">🔊</button>
+      <div id="callout-title">CONNECTED!</div>
+      <div id="callout-sub">2/2 PLAYERS LIVE</div>
     </div>
 
     <button id="throw-btn">THROW</button>
@@ -399,57 +658,66 @@
     </div>
   </div>
 
+  <!-- Round End Overlay (Dead or Win) -->
+  <div id="round-overlay">
+    <div id="round-title">☠ YOU ARE DEAD</div>
+    <div id="round-sub">Opponent eliminated you this round.</div>
+    <button id="rematch-btn">PLAY AGAIN</button>
+  </div>
+
   <script type="module">
     import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d", { alpha: true });
+    const dmgVignette = document.getElementById("damage-vignette");
 
-    // Tiny 64x48 offscreen canvas strictly in RAM for ultra-fast dead-target recognition
-    const sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = 64;
-    sampleCanvas.height = 48;
-    const sCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
-
+    // Start Screen Elements
     const startScreen = document.getElementById("start-screen");
-    const startBtn = document.getElementById("start-btn");
+    const inviteBox = document.getElementById("invite-box");
+    const inviteLabel = document.getElementById("invite-label");
+    const inviteJoinBtn = document.getElementById("invite-join-btn");
+    const createBtn = document.getElementById("create-btn");
+    const codeInput = document.getElementById("code-input");
+    const joinBtn = document.getElementById("join-btn");
+    const soloBtn = document.getElementById("solo-btn");
     const errorMsg = document.getElementById("error-msg");
+
+    // HUD Elements
     const hud = document.getElementById("hud");
+    const myHpLabel = document.getElementById("my-hp-label");
+    const myHpNum = document.getElementById("my-hp-num");
+    const myHpFill = document.getElementById("my-hp-fill");
+    const myWinsEl = document.getElementById("my-wins");
+    const opWinsEl = document.getElementById("op-wins");
+    const scoreStrip = document.getElementById("score-strip");
+    const roomPill = document.getElementById("room-pill");
+    const connDot = document.getElementById("conn-dot");
+    const roomText = document.getElementById("room-text");
+    const shareMini = document.getElementById("share-mini");
+    const waitBanner = document.getElementById("wait-banner");
+    const waitCodeEl = document.getElementById("wait-code");
+    const shareInviteBtn = document.getElementById("share-invite-btn");
     const statusPill = document.getElementById("status-pill");
-    const scoreVal = document.getElementById("score-val");
-    const koVal = document.getElementById("ko-val");
-    const streakBadge = document.getElementById("streak-badge");
     const callout = document.getElementById("callout");
     const calloutTitle = document.getElementById("callout-title");
     const calloutSub = document.getElementById("callout-sub");
+    const roundOverlay = document.getElementById("round-overlay");
+    const roundTitle = document.getElementById("round-title");
+    const roundSub = document.getElementById("round-sub");
+    const rematchBtn = document.getElementById("rematch-btn");
     const throwBtn = document.getElementById("throw-btn");
     const itemBtns = document.querySelectorAll(".i-btn");
-    const resetBtn = document.getElementById("reset-btn");
     const centerBtn = document.getElementById("center-btn");
     const flipBtn = document.getElementById("flip-btn");
     const muteBtn = document.getElementById("mute-btn");
 
     // 3 Throwable Items
     const ITEMS = [
-      {
-        id: "pan", name: "PAN",
-        dmg: 45, headDmg: 100,
-        cooldownMs: 520, flightMs: 390, arcLift: 95, spinRate: 0.28,
-        hitWord: "CLANG!"
-      },
-      {
-        id: "stone", name: "STONE",
-        dmg: 30, headDmg: 75,
-        cooldownMs: 340, flightMs: 310, arcLift: 75, spinRate: 0.34,
-        hitWord: "BONK!"
-      },
-      {
-        id: "bottle", name: "BOTTLE",
-        dmg: 40, headDmg: 90,
-        cooldownMs: 460, flightMs: 360, arcLift: 88, spinRate: 0.31,
-        hitWord: "SMASH!"
-      }
+      { id: "pan", name: "PAN", dmg: 45, headDmg: 100, cooldownMs: 520, flightMs: 380, arcLift: 95, spinRate: 0.28, hitWord: "CLANG!" },
+      { id: "stone", name: "STONE", dmg: 30, headDmg: 75, cooldownMs: 340, flightMs: 300, arcLift: 75, spinRate: 0.34, hitWord: "BONK!" },
+      { id: "bottle", name: "BOTTLE", dmg: 40, headDmg: 90, cooldownMs: 460, flightMs: 350, arcLift: 88, spinRate: 0.31, hitWord: "SMASH!" }
     ];
 
     const LIMBS = [
@@ -459,6 +727,25 @@
       [24, 26, 0.32], [26, 28, 0.24]
     ];
 
+    // Game & 2P Multiplayer State
+    const myId = "p_" + Math.random().toString(36).slice(2, 9);
+    let gameMode = "2p"; // "2p" or "solo"
+    let role = "host";   // "host" or "guest"
+    let roomCode = "";
+    let mqttClient = null;
+    let topic = "";
+    let opponentId = null;
+    let opponentLastPing = 0;
+    let joinRetryInterval = null;
+    let pingInterval = null;
+
+    let myHp = 100;
+    let enemyHp = 100;
+    let myWins = 0;
+    let opWins = 0;
+    let matchOver = false; // true once either player dies this round
+    let seenHits = new Set();
+
     let itemIdx = 0;
     let lastThrowAt = -9999;
 
@@ -466,9 +753,7 @@
     let stream = null;
     let facingMode = "environment";
     let muted = false;
-    let score = 0;
-    let kos = 0;
-    let streak = 0;
+    let running = false;
 
     // Adaptive AI throttling (60 FPS smooth)
     let nextDetectAt = 0;
@@ -487,17 +772,26 @@
     let hitMarkAt = 0;
     let hitMarkHead = false;
     let calloutTimer = null;
+    let screenShake = 0;
 
     let flying = [];
     let bounces = [];
     let shards = [];
     let popups = [];
 
-    // Live Tracked People & Persistent Dead Roster for the Current Match
-    let targets = [];     // { lm, targetLm, cx, cy, hp, dead, deadNum, lastSeen, sigs[], checkCount }
-    let deadRoster = [];  // { num, sigs: [signature, ...] } — persists until NEW game
+    // Live Tracked People (in 2P mode, displays synced enemyHp / DEAD)
+    let targets = []; // { lm, targetLm, cx, cy, hp, dead, lastSeen }
 
-    // Pre-cached Web Audio
+    // Check URL for direct invite ?room=XXXX
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = (urlParams.get("room") || "").replace(/\D/g, "").slice(0, 4);
+    if (inviteCode.length === 4) {
+      inviteLabel.textContent = `MATCH #${inviteCode} READY`;
+      inviteBox.style.display = "flex";
+      codeInput.value = inviteCode;
+    }
+
+    // --- PRE-CACHED WEB AUDIO ---
     let audioCtx = null;
     let noiseBuf = null;
 
@@ -522,19 +816,14 @@
       const flt = audioCtx.createBiquadFilter();
       flt.type = "bandpass";
       flt.Q.value = 1.8;
-      const startF = id === "stone" ? 500 : 320;
-      const peakF = id === "stone" ? 1350 : 950;
-      flt.frequency.setValueAtTime(startF, now);
-      flt.frequency.exponentialRampToValueAtTime(peakF, now + 0.08);
+      flt.frequency.setValueAtTime(id === "stone" ? 500 : 320, now);
+      flt.frequency.exponentialRampToValueAtTime(id === "stone" ? 1350 : 950, now + 0.08);
       flt.frequency.exponentialRampToValueAtTime(240, now + 0.19);
       const g = audioCtx.createGain();
       g.gain.setValueAtTime(0.32, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      src.connect(flt);
-      flt.connect(g);
-      g.connect(audioCtx.destination);
-      src.start(now);
-      src.stop(now + 0.21);
+      src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.21);
     }
 
     function playPanClang(isHead) {
@@ -549,10 +838,8 @@
         osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.42);
         g.gain.setValueAtTime(0.36 / (idx + 1), now);
         g.gain.exponentialRampToValueAtTime(0.001, now + (0.42 - idx * 0.05));
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.44);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.44);
       });
     }
 
@@ -566,10 +853,8 @@
       osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
       og.gain.setValueAtTime(0.65, now);
       og.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(og);
-      og.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      osc.connect(og); og.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.15);
 
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuf;
@@ -579,11 +864,8 @@
       const g = audioCtx.createGain();
       g.gain.setValueAtTime(0.42, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      src.connect(flt);
-      flt.connect(g);
-      g.connect(audioCtx.destination);
-      src.start(now);
-      src.stop(now + 0.12);
+      src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.12);
     }
 
     function playBottleSmash() {
@@ -597,14 +879,10 @@
       const g = audioCtx.createGain();
       g.gain.setValueAtTime(0.62, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      src.connect(hpf);
-      hpf.connect(g);
-      g.connect(audioCtx.destination);
-      src.start(now);
-      src.stop(now + 0.25);
+      src.connect(hpf); hpf.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.25);
 
-      const tinkles = [2450, 3180, 3920, 4680, 2890, 5200];
-      tinkles.forEach((f, i) => {
+      [2450, 3180, 3920, 4680, 2890, 5200].forEach((f, i) => {
         const t = now + i * 0.022 + Math.random() * 0.015;
         const osc = audioCtx.createOscillator();
         const og = audioCtx.createGain();
@@ -612,27 +890,29 @@
         osc.frequency.setValueAtTime(f + Math.random() * 250, t);
         og.gain.setValueAtTime(0.16, t);
         og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-        osc.connect(og);
-        og.connect(audioCtx.destination);
-        osc.start(t);
-        osc.stop(t + 0.1);
+        osc.connect(og); og.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.1);
       });
     }
 
-    function playKO() {
+    function playWinOrLose(didWin) {
       if (muted || !audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.setValueAtTime(780, now + 0.07);
-      g.gain.setValueAtTime(0.28, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(g);
-      g.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.24);
+      osc.type = didWin ? "sine" : "sawtooth";
+      if (didWin) {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.setValueAtTime(780, now + 0.09);
+        osc.frequency.setValueAtTime(1040, now + 0.18);
+      } else {
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.45);
+      }
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.5);
     }
 
     function playClick() {
@@ -645,10 +925,8 @@
       osc.frequency.exponentialRampToValueAtTime(280, now + 0.04);
       g.gain.setValueAtTime(0.14, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      osc.connect(g);
-      g.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.05);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.05);
     }
 
     function rRect(x, y, w, h, r) {
@@ -665,13 +943,18 @@
       ctx.closePath();
     }
 
-    function updateStreakUI() {
-      if (streak >= 2) {
-        streakBadge.textContent = `x${streak} STREAK`;
-        streakBadge.style.display = "block";
-      } else {
-        streakBadge.style.display = "none";
-      }
+    // --- UI STATE UPDATERS ---
+    function updateMyHpUI() {
+      myHpNum.textContent = `${myHp}%`;
+      myHpFill.style.width = `${myHp}%`;
+      if (myHp <= 25) myHpFill.style.background = "#ff3b30";
+      else if (myHp <= 50) myHpFill.style.background = "#ffd60a";
+      else myHpFill.style.background = "#34c759";
+    }
+
+    function updateScoresUI() {
+      myWinsEl.textContent = myWins;
+      opWinsEl.textContent = opWins;
     }
 
     function showCallout(title, sub) {
@@ -682,180 +965,239 @@
       calloutTimer = setTimeout(() => callout.classList.remove("show"), 1150);
     }
 
-    function resetRound() {
-      playClick();
-      deadRoster = [];
-      targets.forEach(t => {
-        t.hp = 100;
-        t.dead = false;
-        t.deadNum = 0;
-        t.checkCount = 0;
-      });
-      score = 0;
-      kos = 0;
-      streak = 0;
-      scoreVal.textContent = "0";
-      koVal.textContent = "0";
-      updateStreakUI();
-      showCallout("NEW ROUND", "ALL TARGETS LIVE");
+    function flashGotHit() {
+      dmgVignette.style.opacity = "1";
+      screenShake = 14;
+      setTimeout(() => { dmgVignette.style.opacity = "0"; }, 220);
     }
 
-    // --- LIGHTWEIGHT IN-RAM APPEARANCE FINGERPRINT (RECOGNIZES DEAD TARGETS ON PAN-BACK) ---
-    function rgbToHsv(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      const d = max - min;
-      let h = 0;
-      if (d !== 0) {
-        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-        else if (max === g) h = ((b - r) / d + 2) / 6;
-        else h = ((r - g) / d + 4) / 6;
+    function showRoundEnd(didWin, reasonText) {
+      matchOver = true;
+      roundOverlay.className = didWin ? "win" : "dead";
+      roundTitle.textContent = didWin ? "🏆 YOU WIN!" : "☠ YOU ARE DEAD";
+      roundTitle.style.color = didWin ? "#4cd964" : "#ff453a";
+      roundSub.textContent = reasonText;
+      roundOverlay.style.display = "flex";
+      playWinOrLose(didWin);
+    }
+
+    function resetMatchState(announce = true) {
+      myHp = 100;
+      enemyHp = 100;
+      matchOver = false;
+      seenHits.clear();
+      targets.forEach(t => { t.hp = 100; t.dead = false; });
+      roundOverlay.style.display = "none";
+      updateMyHpUI();
+      if (announce) showCallout("NEW ROUND", "HUNT STARTED!");
+    }
+
+    // --- SHARE DIRECT JOIN LINK ---
+    function getShareUrl() {
+      const base = window.location.origin + window.location.pathname;
+      return `${base}?room=${roomCode}`;
+    }
+
+    async function shareRoomLink() {
+      const url = getShareUrl();
+      const text = `Join my 2-Player Tag Cam match! Tap directly to play (Room ${roomCode}): ${url}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Tag Cam 2P Match", text: `Join my Tag Cam match (Code: ${roomCode})`, url });
+          return;
+        } catch {}
       }
-      const s = max === 0 ? 0 : d / max;
-      return [h, s, max];
+      try {
+        await navigator.clipboard.writeText(url);
+        showCallout("LINK COPIED!", `ROOM ${roomCode}`);
+      } catch {
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      }
     }
 
-    function extractSignature(rawLm, pixels) {
-      const ls = rawLm[11], rs = rawLm[12], lh = rawLm[23], rh = rawLm[24], nose = rawLm[0];
-      if (!ls || !rs || (ls.visibility ?? 1) < 0.3 || (rs.visibility ?? 1) < 0.3) return null;
+    // --- ZERO-LOGIN 2-PLAYER REALTIME MULTIPLAYER (MQTT OVER WSS) ---
+    function sendNet(payload) {
+      if (!mqttClient || !mqttClient.connected || !topic) return;
+      mqttClient.publish(topic, JSON.stringify({ ...payload, from: myId }));
+    }
 
-      // Estimate hips if user is close-up (upper body only)
-      const sMidX = (ls.x + rs.x) * 0.5;
-      const sMidY = (ls.y + rs.y) * 0.5;
-      const sWidth = Math.hypot(ls.x - rs.x, ls.y - rs.y);
-      const hasHips = lh && rh && (lh.visibility ?? 1) > 0.35 && (rh.visibility ?? 1) > 0.35;
-      const hLX = hasHips ? lh.x : Math.max(0.05, Math.min(0.95, ls.x));
-      const hLY = hasHips ? lh.y : Math.min(0.96, ls.y + Math.max(0.18, sWidth * 1.15));
-      const hRX = hasHips ? rh.x : Math.max(0.05, Math.min(0.95, rs.x));
-      const hRY = hasHips ? rh.y : Math.min(0.96, rs.y + Math.max(0.18, sWidth * 1.15));
+    function connectMultiplayer(code, myRole) {
+      roomCode = code;
+      role = myRole;
+      topic = `tagcam_vkm_2p/room/${roomCode}`;
+      opponentId = null;
 
-      // 18-bin HSV histogram for torso/clothing (12 hue bins + 6 neutral brightness bins)
-      const hist = new Float32Array(18);
-      let tr = 0, tg = 0, tb = 0, tCount = 0;
+      roomPill.style.display = "flex";
+      connDot.classList.remove("live");
+      roomText.textContent = `ROOM ${roomCode}`;
+      waitCodeEl.textContent = roomCode;
+      if (role === "host") {
+        waitBanner.style.display = "flex";
+        shareMini.style.display = "inline";
+      } else {
+        waitBanner.style.display = "none";
+        shareMini.style.display = "none";
+        showCallout(`JOINING #${roomCode}`, "CONNECTING TO PLAYER 1…");
+      }
 
-      // Sample 4x4 interior grid on torso (inset to avoid background pixels)
-      for (let iy = 0; iy < 4; iy++) {
-        const v = 0.18 + (iy / 3) * 0.64;
-        const leftX = ls.x + (hLX - ls.x) * v;
-        const leftY = ls.y + (hLY - ls.y) * v;
-        const rightX = rs.x + (hRX - rs.x) * v;
-        const rightY = rs.y + (hRY - rs.y) * v;
+      const brokers = [
+        "wss://broker.emqx.io:8084/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt"
+      ];
+      let brokerIdx = 0;
 
-        for (let ix = 0; ix < 4; ix++) {
-          const u = 0.22 + (ix / 3) * 0.56;
-          const sx = Math.max(0, Math.min(63, Math.floor((leftX + (rightX - leftX) * u) * 64)));
-          const sy = Math.max(0, Math.min(47, Math.floor((leftY + (rightY - leftY) * u) * 48)));
-          const idx = (sy * 64 + sx) * 4;
-          const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
-          tr += r; tg += g; tb += b; tCount++;
+      function tryConnect() {
+        if (mqttClient) {
+          try { mqttClient.end(true); } catch {}
+        }
+        mqttClient = window.mqtt.connect(brokers[brokerIdx], {
+          clientId: `tc_${myId}_${Date.now().toString(36)}`,
+          clean: true,
+          connectTimeout: 4500,
+          reconnectPeriod: 2000
+        });
 
-          const [h, s, val] = rgbToHsv(r, g, b);
-          if (s > 0.20 && val > 0.14) {
-            const hBin = Math.min(11, Math.floor(h * 12));
-            hist[hBin] += s;
-            hist[12 + Math.min(5, Math.floor(val * 6))] += (1 - s) * 0.5;
-          } else {
-            hist[12 + Math.min(5, Math.floor(val * 6))] += 1.0;
+        let connectedOnce = false;
+        const fallbackTimer = setTimeout(() => {
+          if (!connectedOnce && brokerIdx === 0) {
+            brokerIdx = 1;
+            tryConnect();
           }
-        }
-      }
+        }, 4600);
 
-      if (tCount === 0) return null;
+        mqttClient.on("connect", () => {
+          connectedOnce = true;
+          clearTimeout(fallbackTimer);
+          mqttClient.subscribe(topic, () => {
+            if (role === "guest") {
+              sendNet({ type: "JOIN_REQ" });
+              clearInterval(joinRetryInterval);
+              joinRetryInterval = setInterval(() => {
+                if (!opponentId) sendNet({ type: "JOIN_REQ" });
+                else clearInterval(joinRetryInterval);
+              }, 1100);
+            }
+          });
+        });
 
-      // Normalize histogram
-      let hSum = 0;
-      for (let i = 0; i < 18; i++) hSum += hist[i];
-      if (hSum > 0) for (let i = 0; i < 18; i++) hist[i] /= hSum;
+        mqttClient.on("message", (_t, buf) => {
+          let msg;
+          try { msg = JSON.parse(buf.toString()); } catch { return; }
+          if (!msg || msg.from === myId) return;
 
-      // Sample small patch on head/hair
-      let hr = 0, hg = 0, hb = 0, hCount = 0;
-      const headX = nose && (nose.visibility ?? 0) > 0.3 ? nose.x : sMidX;
-      const headY = nose && (nose.visibility ?? 0) > 0.3 ? nose.y : Math.max(0.05, sMidY - Math.max(0.1, sWidth * 0.55));
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const sx = Math.max(0, Math.min(63, Math.floor(headX * 64) + dx));
-          const sy = Math.max(0, Math.min(47, Math.floor(headY * 48) + dy));
-          const idx = (sy * 64 + sx) * 4;
-          hr += pixels[idx]; hg += pixels[idx + 1]; hb += pixels[idx + 2]; hCount++;
-        }
-      }
-
-      // Sample lower body (pants) if knees are visible
-      const lk = rawLm[25], rk = rawLm[26];
-      let hasLegs = false, lr = 0, lg = 0, lb = 0;
-      if (hasHips && lk && rk && (lk.visibility ?? 0) > 0.35 && (rk.visibility ?? 0) > 0.35) {
-        const px = Math.max(0, Math.min(63, Math.floor(((lh.x + rh.x + lk.x + rk.x) * 0.25) * 64)));
-        const py = Math.max(0, Math.min(47, Math.floor(((lh.y + rh.y + lk.y + rk.y) * 0.25) * 48)));
-        const idx = (py * 64 + px) * 4;
-        lr = pixels[idx]; lg = pixels[idx + 1]; lb = pixels[idx + 2];
-        hasLegs = true;
-      }
-
-      return {
-        hist,
-        tRGB: [tr / tCount, tg / tCount, tb / tCount],
-        hRGB: [hr / hCount, hg / hCount, hb / hCount],
-        hasLegs,
-        lRGB: [lr, lg, lb]
-      };
-    }
-
-    function compareSignatures(a, b) {
-      if (!a || !b) return 0;
-
-      // 1. Bhattacharyya coefficient on torso HSV histogram (robust to slight lighting shifts)
-      let bhatt = 0;
-      for (let i = 0; i < 18; i++) {
-        bhatt += Math.sqrt(a.hist[i] * b.hist[i]);
-      }
-
-      // 2. Torso RGB similarity (prevents dark colors or light colors from falsely merging)
-      const tDist = Math.hypot(
-        a.tRGB[0] - b.tRGB[0],
-        a.tRGB[1] - b.tRGB[1],
-        a.tRGB[2] - b.tRGB[2]
-      ) / 441.67;
-      const tSim = 1 - tDist;
-
-      // 3. Head patch similarity
-      const hDist = Math.hypot(
-        a.hRGB[0] - b.hRGB[0],
-        a.hRGB[1] - b.hRGB[1],
-        a.hRGB[2] - b.hRGB[2]
-      ) / 441.67;
-      const hSim = 1 - hDist;
-
-      let score = bhatt * 0.52 + tSim * 0.34 + hSim * 0.14;
-
-      if (a.hasLegs && b.hasLegs) {
-        const lSim = 1 - Math.hypot(
-          a.lRGB[0] - b.lRGB[0],
-          a.lRGB[1] - b.lRGB[1],
-          a.lRGB[2] - b.lRGB[2]
-        ) / 441.67;
-        score = score * 0.85 + lSim * 0.15;
-      }
-      return score;
-    }
-
-    function matchDeadRoster(sig) {
-      if (!sig || deadRoster.length === 0) return null;
-      let bestMatch = null;
-      let bestScore = 0.85; // Balanced threshold: catches same person from front/side/back without false positives
-      for (let i = 0; i < deadRoster.length; i++) {
-        const entry = deadRoster[i];
-        for (let s = 0; s < entry.sigs.length; s++) {
-          const sim = compareSignatures(sig, entry.sigs[s]);
-          if (sim > bestScore) {
-            bestScore = sim;
-            bestMatch = entry;
+          // 1. Handshake (Strictly 2 players max)
+          if (msg.type === "JOIN_REQ" && role === "host") {
+            if (!opponentId || opponentId === msg.from) {
+              opponentId = msg.from;
+              opponentLastPing = performance.now();
+              connDot.classList.add("live");
+              roomText.textContent = `2/2 LIVE`;
+              waitBanner.style.display = "none";
+              shareMini.style.display = "none";
+              sendNet({
+                type: "JOIN_OK", to: msg.from,
+                hostHp: myHp, guestHp: enemyHp,
+                hostWins: myWins, guestWins: opWins,
+                matchOver
+              });
+              showCallout("PLAYER 2 JOINED!", "HUNT IS LIVE");
+            } else {
+              sendNet({ type: "ROOM_FULL", to: msg.from });
+            }
+            return;
           }
-        }
+
+          if (msg.type === "ROOM_FULL" && msg.to === myId) {
+            clearInterval(joinRetryInterval);
+            showCallout("ROOM FULL (2/2)", "CREATE A NEW MATCH");
+            setTimeout(() => location.replace(window.location.origin + window.location.pathname), 1800);
+            return;
+          }
+
+          if (msg.type === "JOIN_OK" && msg.to === myId && role === "guest") {
+            opponentId = msg.from;
+            opponentLastPing = performance.now();
+            clearInterval(joinRetryInterval);
+            connDot.classList.add("live");
+            roomText.textContent = `2/2 LIVE`;
+            myHp = msg.guestHp ?? 100;
+            enemyHp = msg.hostHp ?? 100;
+            myWins = msg.guestWins ?? 0;
+            opWins = msg.hostWins ?? 0;
+            updateMyHpUI();
+            updateScoresUI();
+            showCallout("MATCH LIVE!", "FIND & HIT PLAYER 1");
+            return;
+          }
+
+          // Ignore stray messages if not our paired opponent
+          if (opponentId && msg.from !== opponentId) return;
+          opponentLastPing = performance.now();
+
+          // 2. Receiving a HIT from opponent!
+          if (msg.type === "HIT") {
+            if (seenHits.has(msg.hitId) || matchOver || myHp <= 0) return;
+            seenHits.add(msg.hitId);
+
+            myHp = Math.max(0, myHp - msg.dmg);
+            updateMyHpUI();
+            flashGotHit();
+            if (navigator.vibrate) navigator.vibrate(msg.isHead ? [90, 40, 90] : 75);
+
+            if (msg.item === "pan") playPanClang(msg.isHead);
+            else if (msg.item === "bottle") playBottleSmash();
+            else playStoneThud(msg.isHead);
+
+            showCallout(
+              msg.isHead ? `HEADSHOT BY ${msg.item.toUpperCase()}!` : `HIT BY ${msg.item.toUpperCase()}!`,
+              `-${msg.dmg} HP`
+            );
+
+            sendNet({ type: "HP_SYNC", hp: myHp });
+
+            if (myHp === 0) {
+              opWins++;
+              updateScoresUI();
+              sendNet({ type: "DEAD" });
+              showRoundEnd(false, `Eliminated by ${msg.item.toUpperCase()}. Tap Play Again for next round.`);
+            }
+            return;
+          }
+
+          // 3. Authoritative HP sync from opponent
+          if (msg.type === "HP_SYNC") {
+            enemyHp = msg.hp;
+            return;
+          }
+
+          // 4. Opponent died -> You Win!
+          if (msg.type === "DEAD") {
+            if (!matchOver) {
+              enemyHp = 0;
+              myWins++;
+              updateScoresUI();
+              showRoundEnd(true, "Opponent is DEAD! Tap Play Again for the next round.");
+            }
+            return;
+          }
+
+          // 5. Instant Rematch triggered by either player
+          if (msg.type === "REMATCH") {
+            resetMatchState(true);
+            return;
+          }
+        });
       }
-      return bestMatch;
+
+      tryConnect();
+
+      clearInterval(pingInterval);
+      pingInterval = setInterval(() => {
+        if (opponentId) sendNet({ type: "PING", hp: myHp });
+      }, 2500);
     }
 
-    // --- CAMERA & TRACKER ---
+    // --- CAMERA & POSE TRACKER ---
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -896,7 +1238,7 @@
           poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
             runningMode: "VIDEO",
-            numPoses: 3,
+            numPoses: 2,
             minPoseDetectionConfidence: 0.45,
             minPosePresenceConfidence: 0.45,
             minTrackingConfidence: 0.45
@@ -905,7 +1247,7 @@
           poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
             runningMode: "VIDEO",
-            numPoses: 3,
+            numPoses: 2,
             minPoseDetectionConfidence: 0.45,
             minPosePresenceConfidence: 0.45,
             minTrackingConfidence: 0.45
@@ -913,7 +1255,7 @@
         }
         statusPill.style.display = "none";
       } catch {
-        statusPill.textContent = "Offline — check internet";
+        statusPill.textContent = "Tracker offline — check internet";
       }
     }
 
@@ -956,63 +1298,33 @@
       return null;
     }
 
-    function updateTargets(detectedList, now) {
+    function updateTargets(poses, now) {
       const used = new Set();
-      for (let p = 0; p < detectedList.length; p++) {
-        const { pts, sig } = detectedList[p];
+      for (let p = 0; p < poses.length; p++) {
+        const pts = poses[p];
         const m = getMetrics(pts);
         let best = -1;
         let bestD = Math.max(canvas.width, canvas.height) * 0.3;
-
         for (let i = 0; i < targets.length; i++) {
           if (used.has(i)) continue;
           const d = Math.hypot(targets[i].cx - m.cx, targets[i].cy - m.cy);
           if (d < bestD) { bestD = d; best = i; }
         }
-
         if (best !== -1) {
           used.add(best);
-          const t = targets[best];
-          t.targetLm = pts;
-          t.cx = m.cx;
-          t.cy = m.cy;
-          t.lastSeen = now;
-
-          if (sig) {
-            // Keep up to 4 recent angle snapshots of this person
-            if (t.sigs.length < 4 || Math.random() < 0.15) {
-              if (t.sigs.length >= 4) t.sigs.shift();
-              t.sigs.push(sig);
-            }
-            // Re-check newly entered tracks for their first 6 frames in case pan-in was motion-blurred
-            if (!t.dead && t.checkCount < 6 && t.hp === 100) {
-              t.checkCount++;
-              const deadMatch = matchDeadRoster(sig);
-              if (deadMatch) {
-                t.dead = true;
-                t.hp = 0;
-                t.deadNum = deadMatch.num;
-              }
-            }
-          }
+          targets[best].targetLm = pts;
+          targets[best].cx = m.cx;
+          targets[best].cy = m.cy;
+          targets[best].lastSeen = now;
         } else {
-          // Brand-new pose entering camera view — check if they were ALREADY eliminated this round!
-          const deadMatch = matchDeadRoster(sig);
           targets.push({
             lm: pts.map(pt => ({ x: pt.x, y: pt.y, v: pt.v })),
             targetLm: pts,
             cx: m.cx, cy: m.cy,
-            hp: deadMatch ? 0 : 100,
-            dead: Boolean(deadMatch),
-            deadNum: deadMatch ? deadMatch.num : 0,
-            lastSeen: now,
-            sigs: sig ? [sig] : [],
-            checkCount: 1
+            hp: 100, dead: false, lastSeen: now
           });
         }
       }
-
-      // Drop targets out of view for >1.8s (their DEAD status remains saved in deadRoster!)
       targets = targets.filter(t => now - t.lastSeen <= 1800);
     }
 
@@ -1020,58 +1332,39 @@
     function drawItemGraphic(id) {
       if (id === "pan") {
         ctx.fillStyle = "#1a1d22";
-        rRect(-8, 12, 16, 78, 6);
-        ctx.fill();
+        rRect(-8, 12, 16, 78, 6); ctx.fill();
         ctx.fillStyle = "#333945";
         ctx.fillRect(-3, 20, 6, 52);
         ctx.fillStyle = "#090b0f";
-        ctx.beginPath();
-        ctx.arc(0, 80, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 80, 3.5, 0, Math.PI * 2); ctx.fill();
 
         ctx.fillStyle = "#15181d";
-        ctx.beginPath();
-        ctx.ellipse(0, -34, 54, 49, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#525c6e";
-        ctx.lineWidth = 4;
-        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, -34, 54, 49, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#525c6e"; ctx.lineWidth = 4; ctx.stroke();
 
         ctx.fillStyle = "#242933";
-        ctx.beginPath();
-        ctx.ellipse(0, -34, 43, 38, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "rgba(255,255,255,0.18)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, -34, 31, -Math.PI * 0.82, -Math.PI * 0.25);
-        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, -34, 43, 38, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -34, 31, -Math.PI * 0.82, -Math.PI * 0.25); ctx.stroke();
       } else if (id === "stone") {
         ctx.fillStyle = "#6b7280";
         ctx.beginPath();
         ctx.moveTo(-34, -10); ctx.lineTo(-22, -34); ctx.lineTo(10, -38);
         ctx.lineTo(35, -18); ctx.lineTo(32, 16); ctx.lineTo(8, 34); ctx.lineTo(-26, 26);
-        ctx.closePath();
-        ctx.fill();
+        ctx.closePath(); ctx.fill();
 
         ctx.fillStyle = "#9ca3af";
         ctx.beginPath();
         ctx.moveTo(-22, -34); ctx.lineTo(10, -38); ctx.lineTo(24, -12); ctx.lineTo(-8, -8);
-        ctx.closePath();
-        ctx.fill();
+        ctx.closePath(); ctx.fill();
 
         ctx.fillStyle = "#4b5563";
         ctx.beginPath();
         ctx.moveTo(-26, 26); ctx.lineTo(8, 34); ctx.lineTo(32, 16); ctx.lineTo(4, 8);
-        ctx.closePath();
-        ctx.fill();
+        ctx.closePath(); ctx.fill();
 
-        ctx.strokeStyle = "#374151";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-14, -4); ctx.lineTo(2, 4); ctx.lineTo(16, -6);
-        ctx.stroke();
+        ctx.strokeStyle = "#374151"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(2, 4); ctx.lineTo(16, -6); ctx.stroke();
       } else if (id === "bottle") {
         ctx.fillStyle = "rgba(21, 128, 61, 0.9)";
         ctx.beginPath();
@@ -1080,39 +1373,25 @@
         ctx.lineTo(26, 56); ctx.quadraticCurveTo(26, 66, 16, 66);
         ctx.lineTo(-16, 66); ctx.quadraticCurveTo(-26, 66, -26, 56);
         ctx.lineTo(-26, -2); ctx.quadraticCurveTo(-26, -24, -12, -40);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = "#14532d";
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#14532d"; ctx.lineWidth = 2.5; ctx.stroke();
 
         ctx.fillStyle = "rgba(217, 119, 6, 0.45)";
         ctx.fillRect(-22, -4, 44, 66);
 
-        ctx.fillStyle = "#fef3c7";
-        rRect(-21, 4, 42, 34, 4);
-        ctx.fill();
-        ctx.fillStyle = "#b45309";
-        ctx.fillRect(-21, 16, 42, 10);
-        ctx.fillStyle = "#fef3c7";
-        ctx.fillRect(-10, 19, 20, 4);
+        ctx.fillStyle = "#fef3c7"; rRect(-21, 4, 42, 34, 4); ctx.fill();
+        ctx.fillStyle = "#b45309"; ctx.fillRect(-21, 16, 42, 10);
+        ctx.fillStyle = "#fef3c7"; ctx.fillRect(-10, 19, 20, 4);
 
-        ctx.fillStyle = "#f59e0b";
-        rRect(-11, -82, 22, 9, 3);
-        ctx.fill();
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillRect(-10, -68, 20, 10);
+        ctx.fillStyle = "#f59e0b"; rRect(-11, -82, 22, 9, 3); ctx.fill();
+        ctx.fillStyle = "#fbbf24"; ctx.fillRect(-10, -68, 20, 10);
 
         ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-        rRect(-17, -14, 6, 68, 3);
-        ctx.fill();
-        rRect(-6, -68, 4, 28, 2);
-        ctx.fill();
+        rRect(-17, -14, 6, 68, 3); ctx.fill();
+        rRect(-6, -68, 4, 28, 2); ctx.fill();
       }
     }
 
-    // --- POV HAND HOLDING THE CURRENT THROWABLE ITEM ---
     function drawPOVHand(now) {
       const item = ITEMS[itemIdx];
       const sw = canvas.width;
@@ -1122,7 +1401,6 @@
 
       const baseX = isPortrait ? sw * 0.56 : sw * 0.65;
       const baseY = isPortrait ? sh - 60 * unit : sh - 8 * unit;
-
       const dx = (aimX - baseX) / sw;
       const dy = (aimY - sh * 0.5) / sh;
       const swayX = Math.sin(now * 0.0028) * 3.5 * unit;
@@ -1140,8 +1418,7 @@
           showItemInHand = false;
         } else {
           const p = (elapsed - 90) / (item.cooldownMs - 90);
-          const dip = Math.sin(p * Math.PI);
-          offsetY = dip * 130 * unit;
+          offsetY = Math.sin(p * Math.PI) * 130 * unit;
           extraRot = (1 - p) * -0.35;
           showItemInHand = p > 0.55;
         }
@@ -1162,8 +1439,7 @@
       ctx.fillStyle = "#171a20";
       ctx.beginPath();
       ctx.moveTo(-20, 56); ctx.lineTo(36, 56); ctx.lineTo(22, -32); ctx.lineTo(-14, -28);
-      ctx.closePath();
-      ctx.fill();
+      ctx.closePath(); ctx.fill();
 
       if (showItemInHand) {
         ctx.save();
@@ -1174,23 +1450,16 @@
         ctx.restore();
       }
 
-      ctx.fillStyle = "#2b2f38";
-      rRect(-22, -62, 44, 44, 12);
-      ctx.fill();
+      ctx.fillStyle = "#2b2f38"; rRect(-22, -62, 44, 44, 12); ctx.fill();
       ctx.fillStyle = "#3a414f";
-      for (let f = 0; f < 3; f++) {
-        rRect(-23, -58 + f * 12, 18, 9, 4);
-        ctx.fill();
-      }
-      ctx.fillStyle = "#343a47";
-      rRect(9, -68, 12, 24, 5);
-      ctx.fill();
-
+      for (let f = 0; f < 3; f++) { rRect(-23, -58 + f * 12, 18, 9, 4); ctx.fill(); }
+      ctx.fillStyle = "#343a47"; rRect(9, -68, 12, 24, 5); ctx.fill();
       ctx.restore();
     }
 
-    // --- LAUNCH THROWABLE ---
+    // --- THROW & IMPACT ---
     function throwItem() {
+      if (matchOver || myHp <= 0) return;
       const now = performance.now();
       const item = ITEMS[itemIdx];
       if (now - lastThrowAt < item.cooldownMs) return;
@@ -1202,48 +1471,32 @@
       if (navigator.vibrate) navigator.vibrate(20);
 
       flying.push({
-        id: item.id,
-        item,
-        startX: handAnchor.x,
-        startY: handAnchor.y,
-        endX: aimX,
-        endY: aimY,
-        born: now,
-        flightMs: item.flightMs,
-        arcLift: item.arcLift,
-        rot: 0,
-        spinRate: item.spinRate * (Math.random() < 0.5 ? 1 : -1)
+        id: item.id, item,
+        startX: handAnchor.x, startY: handAnchor.y,
+        endX: aimX, endY: aimY,
+        born: now, flightMs: item.flightMs, arcLift: item.arcLift,
+        rot: 0, spinRate: item.spinRate * (Math.random() < 0.5 ? 1 : -1)
       });
     }
 
-    // --- RESOLVE IMPACT ---
     function resolveImpact(proj, now) {
-      const x = proj.endX;
-      const y = proj.endY;
-      const item = proj.item;
+      const x = proj.endX, y = proj.endY, item = proj.item;
 
-      let hitTarget = null;
-      let zone = null;
-      const probes = [
-        [x, y], [x - 16, y], [x + 16, y], [x, y - 16], [x, y + 16]
-      ];
+      let hitTarget = null, zone = null;
+      const probes = [[x, y], [x - 16, y], [x + 16, y], [x, y - 16], [x, y + 16]];
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
         if (now - t.lastSeen > 550) continue;
         for (let p = 0; p < probes.length; p++) {
           const z = checkHit(t, probes[p][0], probes[p][1], 1.15);
-          if (z) {
-            hitTarget = t;
-            zone = z;
-            if (z === "HEAD") break;
-          }
+          if (z) { hitTarget = t; zone = z; if (z === "HEAD") break; }
         }
         if (hitTarget) break;
       }
 
       const isHead = zone === "HEAD";
 
-      // Physics & Sound (always plays cleanly)
+      // Physics & Sound
       if (item.id === "bottle") {
         playBottleSmash();
         for (let i = 0; i < 18; i++) {
@@ -1251,43 +1504,28 @@
           const spd = 2.5 + Math.random() * 6.5;
           const isGlass = i < 13;
           shards.push({
-            x, y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 2.4,
-            w: isGlass ? (4 + Math.random() * 6) : 3,
-            h: isGlass ? (3 + Math.random() * 4) : 3,
-            rot: Math.random() * Math.PI,
-            vrot: (Math.random() - 0.5) * 0.5,
+            x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 2.4,
+            w: isGlass ? (4 + Math.random() * 6) : 3, h: isGlass ? (3 + Math.random() * 4) : 3,
+            rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.5,
             color: isGlass ? (i % 3 === 0 ? "#86efac" : "#16a34a") : "#fde68a",
-            isGlass,
-            born: now,
-            life: 420 + Math.random() * 220
+            isGlass, born: now, life: 420 + Math.random() * 220
           });
         }
       } else if (item.id === "pan") {
-        if (hitTarget) playPanClang(isHead);
-        else playStoneThud(false);
-
+        if (hitTarget) playPanClang(isHead); else playStoneThud(false);
         bounces.push({
           id: "pan", x, y,
           vx: (Math.random() < 0.5 ? -1 : 1) * (3.5 + Math.random() * 3),
           vy: -6.5 - Math.random() * 2.5,
-          rot: proj.rot,
-          vrot: (Math.random() < 0.5 ? -1 : 1) * 0.35,
-          scale: 0.34,
-          born: now, life: 620
+          rot: proj.rot, vrot: (Math.random() < 0.5 ? -1 : 1) * 0.35,
+          scale: 0.34, born: now, life: 620
         });
-
-        const count = hitTarget ? 10 : 5;
-        for (let i = 0; i < count; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 2 + Math.random() * 5;
+        for (let i = 0; i < (hitTarget ? 10 : 5); i++) {
+          const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 5;
           shards.push({
-            x, y,
-            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
+            x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
             w: 3.5, h: 3.5, rot: 0, vrot: 0,
-            color: i % 2 === 0 ? "#fde047" : "#fb923c",
-            isGlass: false, born: now, life: 280
+            color: i % 2 === 0 ? "#fde047" : "#fb923c", isGlass: false, born: now, life: 280
           });
         }
       } else {
@@ -1296,80 +1534,84 @@
           id: "stone", x, y,
           vx: (Math.random() < 0.5 ? -1 : 1) * (2.8 + Math.random() * 3),
           vy: -5.5 - Math.random() * 2,
-          rot: proj.rot,
-          vrot: (Math.random() - 0.5) * 0.4,
-          scale: 0.32,
-          born: now, life: 520
+          rot: proj.rot, vrot: (Math.random() - 0.5) * 0.4,
+          scale: 0.32, born: now, life: 520
         });
-
         for (let i = 0; i < 8; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 1.8 + Math.random() * 4;
+          const ang = Math.random() * Math.PI * 2, spd = 1.8 + Math.random() * 4;
           shards.push({
-            x, y,
-            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.4,
+            x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.4,
             w: 3 + Math.random() * 2.5, h: 3 + Math.random() * 2.5,
-            rot: 0, vrot: 0,
-            color: i % 2 === 0 ? "#9ca3af" : "#d1d5db",
+            rot: 0, vrot: 0, color: i % 2 === 0 ? "#9ca3af" : "#d1d5db",
             isGlass: false, born: now, life: 280
           });
         }
       }
-
       if (shards.length > 70) shards.splice(0, shards.length - 70);
 
-      if (!hitTarget) return;
+      if (!hitTarget || matchOver) return;
 
-      // If target was ALREADY eliminated earlier in this match
-      if (hitTarget.dead) {
-        popups.push({
-          text: "ALREADY DEAD",
-          x, y: y - 16,
-          color: "#9ca3af",
-          born: now, life: 680
-        });
+      const dmg = isHead ? item.headDmg : (zone === "LIMB" ? Math.round(item.dmg * 0.8) : item.dmg);
+
+      // 2-Player Multiplayer Hit Sync
+      if (gameMode === "2p") {
+        if (enemyHp <= 0) {
+          popups.push({ text: "ALREADY DEAD", x, y: y - 16, color: "#9ca3af", born: now, life: 650 });
+          return;
+        }
+        hitMarkAt = now;
+        hitMarkHead = isHead;
+        if (navigator.vibrate) navigator.vibrate(isHead ? 75 : 42);
+
+        // If Player 2 is connected, send real-time HIT to their phone!
+        if (opponentId) {
+          enemyHp = Math.max(0, enemyHp - dmg);
+          const hitId = `${myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          sendNet({ type: "HIT", item: item.id, dmg, isHead, hitId });
+
+          popups.push({
+            text: isHead ? `${item.hitWord} HEAD -${dmg}` : `${item.hitWord} -${dmg}`,
+            x, y: y - 16, color: isHead ? "#ff3b30" : "#fbbf24", born: now, life: 760
+          });
+
+          if (enemyHp === 0) {
+            myWins++;
+            updateScoresUI();
+            showRoundEnd(true, "Opponent is DEAD! Tap Play Again for the next round.");
+          }
+        } else {
+          // Still waiting for P2: allow playful test hits without ending match
+          popups.push({
+            text: `${item.hitWord} (WAITING FOR P2)`,
+            x, y: y - 16, color: "#fbbf24", born: now, life: 700
+          });
+        }
         return;
       }
 
-      // Live target hit!
+      // Solo Practice Mode
+      if (hitTarget.dead) {
+        popups.push({ text: "ALREADY DEAD", x, y: y - 16, color: "#9ca3af", born: now, life: 650 });
+        return;
+      }
       hitMarkAt = now;
       hitMarkHead = isHead;
       if (navigator.vibrate) navigator.vibrate(isHead ? 75 : 42);
-
-      const dmg = isHead ? item.headDmg : (zone === "LIMB" ? Math.round(item.dmg * 0.8) : item.dmg);
       hitTarget.hp = Math.max(0, hitTarget.hp - dmg);
-
       popups.push({
         text: isHead ? `${item.hitWord} HEAD -${dmg}` : `${item.hitWord} -${dmg}`,
-        x, y: y - 16,
-        color: isHead ? "#ff3b30" : "#fbbf24",
-        born: now, life: 760
+        x, y: y - 16, color: isHead ? "#ff3b30" : "#fbbf24", born: now, life: 760
       });
-
       if (hitTarget.hp === 0) {
         hitTarget.dead = true;
-        kos++;
-        streak++;
-        hitTarget.deadNum = kos;
-
-        // Permanently remember this person as DEAD for the rest of this match!
-        if (hitTarget.sigs.length > 0) {
-          deadRoster.push({ num: kos, sigs: hitTarget.sigs.slice() });
-        }
-
-        const bonus = (isHead ? 200 : 120) * Math.min(4, streak);
-        score += bonus;
-        scoreVal.textContent = score;
-        koVal.textContent = kos;
-        updateStreakUI();
-        playKO();
-        showCallout(`TARGET #${kos} DEAD`, `+${bonus} — MOVE ON`);
+        myWins++;
+        updateScoresUI();
+        showRoundEnd(true, "Target eliminated! Tap Play Again to reset.");
       }
     }
 
     // --- 60 FPS RENDER LOOP ---
     function render(now) {
-      // Adaptive AI body detection + fast 64x48 signature sampling
       if (poseLandmarker && now >= nextDetectAt && video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const t0 = performance.now();
@@ -1377,15 +1619,6 @@
         lastDetectTs = ts;
 
         const res = poseLandmarker.detectForVideo(video, ts);
-        const list = res.landmarks || [];
-
-        // Only sample tiny 64x48 frame if at least one person is detected
-        let pixels = null;
-        if (list.length > 0) {
-          sCtx.drawImage(video, 0, 0, 64, 48);
-          pixels = sCtx.getImageData(0, 0, 64, 48).data;
-        }
-
         const dt = performance.now() - t0;
         nextDetectAt = t0 + Math.max(85, dt * 1.6);
 
@@ -1395,7 +1628,8 @@
         const ox = (vw * scale - sw) * 0.5;
         const oy = (vh * scale - sh) * 0.5;
 
-        const detectedList = [];
+        const poses = [];
+        const list = res.landmarks || [];
         for (let i = 0; i < list.length; i++) {
           const raw = list[i];
           const pts = new Array(33);
@@ -1405,15 +1639,20 @@
             if (facingMode === "user") x = sw - x;
             pts[k] = { x, y, v: raw[k].visibility ?? 0.8 };
           }
-          const sig = pixels ? extractSignature(raw, pixels) : null;
-          detectedList.push({ pts, sig });
+          poses.push(pts);
         }
-        updateTargets(detectedList, now);
+        updateTargets(poses, now);
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      screenShake *= 0.8;
+      const sx = screenShake > 0.4 ? (Math.random() - 0.5) * screenShake : 0;
+      const sy = screenShake > 0.4 ? (Math.random() - 0.5) * screenShake : 0;
 
-      // 1. Update hidden body targets & draw ONLY floating Life Bar OR clear "☠ DEAD" tag above head
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(sx, sy);
+
+      // 1. Update hidden targets & draw ONLY floating Enemy HP bar or ☠ DEAD badge above head
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
         if (now - t.lastSeen > 550) continue;
@@ -1426,77 +1665,56 @@
 
         const m = getMetrics(t.lm);
         const by = Math.max(26, m.hy - m.headR - 22);
+        const dispHp = gameMode === "2p" ? enemyHp : t.hp;
+        const isDead = dispHp <= 0 || t.dead;
 
         ctx.save();
-        if (t.dead) {
-          // Crisp persistent DEAD badge (so panning back clearly tells you to move on)
-          const badgeW = 86;
-          const badgeH = 24;
-          const bx = m.hx - badgeW * 0.5;
-          const topY = by - 10;
-
-          ctx.fillStyle = "rgba(12, 12, 16, 0.86)";
-          rRect(bx, topY, badgeW, badgeH, 7);
-          ctx.fill();
-          ctx.strokeStyle = "#ff3b30";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
+        if (isDead) {
+          const badgeW = 88, badgeH = 24;
+          const bx = m.hx - badgeW * 0.5, topY = by - 10;
+          ctx.fillStyle = "rgba(12, 12, 16, 0.88)";
+          rRect(bx, topY, badgeW, badgeH, 7); ctx.fill();
+          ctx.strokeStyle = "#ff3b30"; ctx.lineWidth = 2; ctx.stroke();
           ctx.font = "900 12px -apple-system, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = "#ff453a";
           ctx.fillText("☠ DEAD", m.hx, topY + badgeH * 0.5 + 0.5);
         } else {
-          // Alive target: clean floating life bar
           const bw = Math.max(58, Math.min(96, m.scale * 0.95));
-          const bh = 8;
-          const bx = m.hx - bw * 0.5;
-
+          const bh = 8, bx = m.hx - bw * 0.5;
           let col = "#34c759";
-          if (t.hp <= 25) col = "#ff3b30";
-          else if (t.hp <= 50) col = "#ffd60a";
+          if (dispHp <= 25) col = "#ff3b30";
+          else if (dispHp <= 50) col = "#ffd60a";
 
           ctx.fillStyle = "rgba(0, 0, 0, 0.74)";
-          rRect(bx - 2, by - 2, bw + 4, bh + 4, 4);
-          ctx.fill();
-
-          if (t.hp > 0) {
+          rRect(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill();
+          if (dispHp > 0) {
             ctx.fillStyle = col;
-            rRect(bx, by, bw * (t.hp / 100), bh, 3);
-            ctx.fill();
+            rRect(bx, by, bw * (dispHp / 100), bh, 3); ctx.fill();
           }
 
           ctx.font = "900 11px -apple-system, sans-serif";
-          ctx.textAlign = "center";
-          ctx.lineWidth = 3;
+          ctx.textAlign = "center"; ctx.lineWidth = 3;
           ctx.strokeStyle = "rgba(0,0,0,0.85)";
-          ctx.strokeText(`${t.hp}%`, m.hx, by - 5);
+          const lbl = gameMode === "2p" ? `P2 • ${dispHp}%` : `${dispHp}%`;
+          ctx.strokeText(lbl, m.hx, by - 5);
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(`${t.hp}%`, m.hx, by - 5);
+          ctx.fillText(lbl, m.hx, by - 5);
         }
         ctx.restore();
       }
 
-      // 2. Flying Thrown Projectiles (3D Arc + Perspective Shrink + Spin)
+      // 2. Flying Projectiles
       for (let i = flying.length - 1; i >= 0; i--) {
         const f = flying[i];
         const p = (now - f.born) / f.flightMs;
-        if (p >= 1) {
-          resolveImpact(f, now);
-          flying.splice(i, 1);
-          continue;
-        }
-
+        if (p >= 1) { resolveImpact(f, now); flying.splice(i, 1); continue; }
         const curX = f.startX + (f.endX - f.startX) * p;
         const curY = f.startY + (f.endY - f.startY) * p - Math.sin(p * Math.PI) * f.arcLift;
         const scale = 1.05 - p * 0.72;
         f.rot += f.spinRate;
-
         ctx.save();
-        ctx.translate(curX, curY);
-        ctx.rotate(f.rot);
-        ctx.scale(scale, scale);
+        ctx.translate(curX, curY); ctx.rotate(f.rot); ctx.scale(scale, scale);
         drawItemGraphic(f.id);
         ctx.restore();
       }
@@ -1506,16 +1724,10 @@
         const b = bounces[i];
         const p = (now - b.born) / b.life;
         if (p >= 1) { bounces.splice(i, 1); continue; }
-        b.x += b.vx;
-        b.y += b.vy;
-        b.vy += 0.45;
-        b.rot += b.vrot;
-
+        b.x += b.vx; b.y += b.vy; b.vy += 0.45; b.rot += b.vrot;
         ctx.save();
         ctx.globalAlpha = 1 - p;
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.rot);
-        ctx.scale(b.scale, b.scale);
+        ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(b.scale, b.scale);
         drawItemGraphic(b.id);
         ctx.restore();
       }
@@ -1525,30 +1737,21 @@
         const s = shards[i];
         const p = (now - s.born) / s.life;
         if (p >= 1) { shards.splice(i, 1); continue; }
-        s.x += s.vx;
-        s.y += s.vy;
-        s.vy += 0.34;
-        s.rot += s.vrot;
-
+        s.x += s.vx; s.y += s.vy; s.vy += 0.34; s.rot += s.vrot;
         ctx.save();
         ctx.globalAlpha = 1 - p;
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.rot);
+        ctx.translate(s.x, s.y); ctx.rotate(s.rot);
         ctx.fillStyle = s.color;
         if (s.isGlass) {
-          ctx.beginPath();
-          ctx.moveTo(0, -s.h);
-          ctx.lineTo(s.w, s.h);
-          ctx.lineTo(-s.w * 0.7, s.h * 0.6);
-          ctx.closePath();
-          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, -s.h); ctx.lineTo(s.w, s.h); ctx.lineTo(-s.w * 0.7, s.h * 0.6);
+          ctx.closePath(); ctx.fill();
         } else {
           ctx.fillRect(-s.w * 0.5, -s.h * 0.5, s.w, s.h);
         }
         ctx.restore();
       }
 
-      // 5. Floating Impact Popups
+      // 5. Popups
       for (let i = popups.length - 1; i >= 0; i--) {
         const fp = popups[i];
         const p = (now - fp.born) / fp.life;
@@ -1556,43 +1759,30 @@
         ctx.save();
         ctx.globalAlpha = 1 - p;
         ctx.font = "900 18px -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = "#000";
+        ctx.textAlign = "center"; ctx.lineWidth = 3.5; ctx.strokeStyle = "#000";
         ctx.strokeText(fp.text, fp.x, fp.y - p * 40);
         ctx.fillStyle = fp.color;
         ctx.fillText(fp.text, fp.x, fp.y - p * 40);
         ctx.restore();
       }
 
-      // 6. First-Person POV Hand holding selected item
+      // 6. POV Hand
       drawPOVHand(now);
 
-      // 7. Clean Movable Aim Reticle
+      // 7. Movable Reticle
       ctx.save();
       ctx.translate(aimX, aimY);
-
-      ctx.strokeStyle = "rgba(0,0,0,0.78)";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#fbbf24";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
+      ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(0, -23); ctx.lineTo(0, -14);
       ctx.moveTo(0, 14);  ctx.lineTo(0, 23);
       ctx.moveTo(-23, 0); ctx.lineTo(-14, 0);
       ctx.moveTo(14, 0);  ctx.lineTo(23, 0);
       ctx.stroke();
-
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
 
       if (now - hitMarkAt < 170) {
         ctx.globalAlpha = 1 - (now - hitMarkAt) / 170;
@@ -1607,12 +1797,80 @@
       }
       ctx.restore();
 
+      ctx.restore();
       requestAnimationFrame(render);
     }
 
+    // --- LAUNCH HELPER ---
+    async function enterGame(mode, code = "", myRole = "host") {
+      errorMsg.textContent = "";
+      initAudio();
+      gameMode = mode;
+      try {
+        await startCamera(facingMode);
+        startScreen.style.display = "none";
+        hud.style.display = "block";
+        resize();
+        aimX = canvas.width * 0.5;
+        aimY = canvas.height * 0.44;
+        updateMyHpUI();
+        updateScoresUI();
+
+        if (mode === "2p") {
+          scoreStrip.style.display = "flex";
+          myHpLabel.textContent = myRole === "host" ? "P1 LIFE" : "P2 LIFE";
+          connectMultiplayer(code, myRole);
+        } else {
+          roomPill.style.display = "none";
+          waitBanner.style.display = "none";
+          myHpLabel.textContent = "SOLO MODE";
+        }
+
+        if (!running) {
+          running = true;
+          loadTracker();
+          requestAnimationFrame(render);
+        }
+      } catch {
+        errorMsg.textContent = "Allow camera permission over HTTPS to play.";
+      }
+    }
+
+    // --- LOBBY & HUD EVENTS ---
+    createBtn.addEventListener("click", () => {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      enterGame("2p", code, "host");
+    });
+
+    inviteJoinBtn.addEventListener("click", () => {
+      if (inviteCode.length === 4) enterGame("2p", inviteCode, "guest");
+    });
+
+    joinBtn.addEventListener("click", () => {
+      const code = codeInput.value.replace(/\D/g, "").slice(0, 4);
+      if (code.length !== 4) {
+        errorMsg.textContent = "Enter the 4-digit room code from Player 1.";
+        return;
+      }
+      enterGame("2p", code, "guest");
+    });
+
+    soloBtn.addEventListener("click", () => enterGame("solo"));
+
+    shareInviteBtn.addEventListener("click", shareRoomLink);
+    roomPill.addEventListener("click", () => {
+      if (gameMode === "2p" && !opponentId) shareRoomLink();
+    });
+
+    rematchBtn.addEventListener("click", () => {
+      playClick();
+      if (gameMode === "2p") sendNet({ type: "REMATCH" });
+      resetMatchState(true);
+    });
+
     // --- MULTI-TOUCH AIM & CONTROLS ---
     canvas.addEventListener("touchstart", (e) => {
-      if (hud.style.display !== "block") return;
+      if (hud.style.display !== "block" || matchOver) return;
       if (aimTouchId === null && e.changedTouches.length > 0) {
         const t = e.changedTouches[0];
         aimTouchId = t.identifier;
@@ -1646,26 +1904,9 @@
     canvas.addEventListener("touchcancel", clearAim);
 
     let mDown = false;
-    canvas.addEventListener("mousedown", (e) => { mDown = true; aimX = e.clientX; aimY = e.clientY; });
+    canvas.addEventListener("mousedown", (e) => { if (!matchOver) { mDown = true; aimX = e.clientX; aimY = e.clientY; } });
     window.addEventListener("mousemove", (e) => { if (mDown) { aimX = e.clientX; aimY = e.clientY; } });
     window.addEventListener("mouseup", () => { mDown = false; throwBtn.classList.remove("pressed"); });
-
-    startBtn.addEventListener("click", async () => {
-      errorMsg.textContent = "";
-      initAudio();
-      try {
-        await startCamera(facingMode);
-        startScreen.style.display = "none";
-        hud.style.display = "block";
-        resize();
-        aimX = canvas.width * 0.5;
-        aimY = canvas.height * 0.44;
-        loadTracker();
-        requestAnimationFrame(render);
-      } catch {
-        errorMsg.textContent = "Allow camera permission over HTTPS to play.";
-      }
-    });
 
     throwBtn.addEventListener("touchstart", (e) => {
       e.preventDefault();
@@ -1685,7 +1926,6 @@
       });
     });
 
-    resetBtn.addEventListener("click", resetRound);
     centerBtn.addEventListener("click", () => { aimX = canvas.width * 0.5; aimY = canvas.height * 0.44; });
     flipBtn.addEventListener("click", async () => {
       facingMode = facingMode === "environment" ? "user" : "environment";
