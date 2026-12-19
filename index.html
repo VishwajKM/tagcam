@@ -24,7 +24,7 @@
       color: #fff;
     }
 
-    /* Raw, untouched 60 FPS live camera feed */
+    /* Native 60 FPS live camera feed */
     #video {
       position: fixed;
       inset: 0;
@@ -35,7 +35,7 @@
       pointer-events: none;
     }
 
-    /* Transparent 60 FPS canvas: POV hand/gun, bullet trails, crosshair only */
+    /* Transparent 60 FPS canvas: life bars, POV weapon/pan, trails, crosshair */
     #overlay {
       position: fixed;
       inset: 0;
@@ -111,7 +111,7 @@
       gap: 40px;
       padding: 24px max(32px, env(safe-area-inset-left)) 24px max(32px, env(safe-area-inset-right));
     }
-    .start-left { max-width: 340px; }
+    .start-left { max-width: 350px; }
     .start-left h1 {
       font-size: 40px;
       font-weight: 900;
@@ -173,25 +173,22 @@
     /* Top Left: Score + KO + Streak */
     .hud-tl {
       position: absolute;
-      top: max(16px, env(safe-area-inset-top));
-      left: max(22px, env(safe-area-inset-left));
+      top: max(14px, env(safe-area-inset-top));
+      left: max(20px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .score-pill {
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.68);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
-      padding: 7px 15px;
+      padding: 6px 14px;
       display: flex;
       align-items: baseline;
       gap: 14px;
     }
-    .metric {
-      display: flex;
-      flex-direction: column;
-    }
+    .metric { display: flex; flex-direction: column; }
     .metric .lbl {
       font-size: 9px;
       font-weight: 800;
@@ -200,17 +197,17 @@
       text-transform: uppercase;
     }
     .metric .val {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 900;
       line-height: 1.1;
     }
     #score-val { color: #4cd964; }
 
     #streak-badge {
-      background: rgba(255, 59, 48, 0.9);
+      background: rgba(255, 59, 48, 0.92);
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 12px;
+      padding: 5px 11px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.06em;
       display: none;
@@ -219,27 +216,27 @@
     /* Top Right: Spaced Utility Buttons */
     .hud-tr {
       position: absolute;
-      top: max(16px, env(safe-area-inset-top));
-      right: max(22px, env(safe-area-inset-right));
+      top: max(14px, env(safe-area-inset-top));
+      right: max(20px, env(safe-area-inset-right));
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       pointer-events: auto;
     }
     .util-btn {
-      height: 44px;
-      min-width: 44px;
-      padding: 0 13px;
-      border-radius: 12px;
+      height: 42px;
+      min-width: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.68);
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
     }
     .util-btn:active { background: rgba(255, 255, 255, 0.24); }
@@ -247,10 +244,10 @@
     /* Top Center: Calibration Pill & Clean Callout */
     #status-pill {
       position: absolute;
-      top: max(18px, env(safe-area-inset-top));
+      top: max(16px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 999px;
       padding: 6px 14px;
@@ -262,10 +259,10 @@
 
     #callout {
       position: absolute;
-      top: max(18px, env(safe-area-inset-top));
+      top: max(16px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%) scale(0.92);
-      background: rgba(0, 0, 0, 0.76);
+      background: rgba(0, 0, 0, 0.78);
       border-left: 3px solid #ff3b30;
       border-right: 3px solid #ff3b30;
       border-radius: 6px;
@@ -291,54 +288,75 @@
       letter-spacing: 0.08em;
     }
 
-    /* Bottom Left: Spaced Mode + Ammo */
+    /* Bottom Left: Ammo + Spaced Weapon Selector */
     .hud-bl {
       position: absolute;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      left: max(22px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(20px, env(safe-area-inset-left));
       display: flex;
-      align-items: center;
-      gap: 14px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
       pointer-events: auto;
     }
-    #mode-btn {
-      height: 48px;
-      padding: 0 18px;
-      border-radius: 12px;
-      border: 2px solid #ffd60a;
-      background: rgba(0, 0, 0, 0.72);
-      color: #ffd60a;
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-    }
-    #mode-btn:active { transform: scale(0.95); }
 
     #ammo-btn {
-      height: 48px;
-      padding: 0 16px;
-      border-radius: 12px;
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(0, 0, 0, 0.72);
+      border-left: 3px solid #ffd60a;
+      background: rgba(0, 0, 0, 0.74);
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
       letter-spacing: 0.04em;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
-    #ammo-btn span {
+    #ammo-btn .w-tag {
+      font-size: 11px;
+      color: #ffd60a;
+      letter-spacing: 0.06em;
+    }
+    #ammo-btn .w-max {
       font-size: 11px;
       color: #9ca3af;
-      margin-left: 4px;
       font-weight: 700;
     }
 
-    /* Bottom Right: Clear FIRE Button */
+    .weapon-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .w-btn {
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(0, 0, 0, 0.72);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .w-btn.active {
+      border: 2px solid #ffd60a;
+      background: rgba(255, 214, 10, 0.18);
+      color: #ffd60a;
+    }
+    .w-btn:active { transform: scale(0.95); }
+
+    /* Bottom Right: Clear FIRE / SWING Button */
     .hud-br {
       position: absolute;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      right: max(24px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      right: max(22px, env(safe-area-inset-right));
       pointer-events: auto;
     }
     #fire-btn {
@@ -348,7 +366,7 @@
       border: 3px solid rgba(255, 255, 255, 0.92);
       background: radial-gradient(circle at 35% 30%, #ff5252, #c61919);
       color: #fff;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 0.08em;
       cursor: pointer;
@@ -356,9 +374,12 @@
       align-items: center;
       justify-content: center;
     }
+    #fire-btn.pan-mode {
+      background: radial-gradient(circle at 35% 30%, #f59e0b, #b45309);
+      font-size: 15px;
+    }
     #fire-btn:active, #fire-btn.firing {
       transform: scale(0.92);
-      background: radial-gradient(circle at 35% 30%, #ff2d20, #8a0c0c);
     }
   </style>
 </head>
@@ -378,7 +399,7 @@
   <div id="start-screen">
     <div class="start-left">
       <h1>TAG <span>CAM</span></h1>
-      <p>First-person POV live shooting. Drag anywhere to aim, tap or hold FIRE. Clean camera view with zero overlays on people.</p>
+      <p>First-person POV live shooting. Drag anywhere to aim, switch between 4 guns or the cast-iron Pan, and watch their life bar drop.</p>
       <div class="consent">
         Virtual game only — no real weapons, no login, and no photos or video saved or uploaded. Only play with friends who agreed.
       </div>
@@ -419,8 +440,16 @@
     </div>
 
     <div class="hud-bl">
-      <button id="mode-btn">SEMI</button>
-      <button id="ammo-btn">15<span>/15</span></button>
+      <button id="ammo-btn" aria-label="Reload">
+        <span class="w-tag">PISTOL</span> 15<span class="w-max">/15</span>
+      </button>
+      <div class="weapon-bar">
+        <button class="w-btn active" data-w="0">PISTOL</button>
+        <button class="w-btn" data-w="1">SMG</button>
+        <button class="w-btn" data-w="2">SHOTGUN</button>
+        <button class="w-btn" data-w="3">SNIPER</button>
+        <button class="w-btn" data-w="4">🍳 PAN</button>
+      </div>
     </div>
 
     <div class="hud-br">
@@ -446,16 +475,45 @@
     const callout = document.getElementById("callout");
     const calloutTitle = document.getElementById("callout-title");
     const calloutSub = document.getElementById("callout-sub");
-    const modeBtn = document.getElementById("mode-btn");
     const ammoBtn = document.getElementById("ammo-btn");
+    const weaponBtns = document.querySelectorAll(".w-btn");
     const fireBtn = document.getElementById("fire-btn");
     const centerBtn = document.getElementById("center-btn");
     const flipBtn = document.getElementById("flip-btn");
     const muteBtn = document.getElementById("mute-btn");
 
-    const MODES = [
-      { label: "SEMI", mag: 15, dmg: 30, headMult: 2.3, rate: 185, auto: false, spread: 1.5, recoil: 16 },
-      { label: "AUTO", mag: 30, dmg: 17, headMult: 2.0, rate: 95,  auto: true,  spread: 7,   recoil: 10 }
+    // 5 Distinct Weapons (4 Guns + Cast-Iron Pan)
+    const WEAPONS = [
+      {
+        id: "pistol", name: "PISTOL", mag: 15, ammo: 15,
+        dmg: 28, headMult: 2.3, rate: 190, reloadMs: 850,
+        auto: false, melee: false, pellets: 1, spread: 1.5, recoil: 15,
+        tracerCol: "#ffe6a7"
+      },
+      {
+        id: "smg", name: "SMG", mag: 30, ammo: 30,
+        dmg: 16, headMult: 2.0, rate: 92, reloadMs: 1100,
+        auto: true, melee: false, pellets: 1, spread: 8, recoil: 9,
+        tracerCol: "#ffd180"
+      },
+      {
+        id: "shotgun", name: "SHOTGUN", mag: 6, ammo: 6,
+        dmg: 16, headMult: 1.8, rate: 650, reloadMs: 1350,
+        auto: false, melee: false, pellets: 5, spread: 34, recoil: 30,
+        tracerCol: "#ffab91"
+      },
+      {
+        id: "sniper", name: "SNIPER", mag: 5, ammo: 5,
+        dmg: 68, headMult: 2.5, rate: 780, reloadMs: 1500,
+        auto: false, melee: false, pellets: 1, spread: 0, recoil: 34,
+        tracerCol: "#80deea"
+      },
+      {
+        id: "pan", name: "PAN", mag: 0, ammo: 0,
+        dmg: 55, headMult: 2.0, rate: 420, reloadMs: 0,
+        auto: false, melee: true, pellets: 1, spread: 0, recoil: 0,
+        tracerCol: ""
+      }
     ];
 
     const LIMBS = [
@@ -465,11 +523,9 @@
       [24, 26, 0.30], [26, 28, 0.22]
     ];
 
-    let modeIdx = 0;
-    let ammo = MODES[0].mag;
+    let wIdx = 0;
     let reloading = false;
     let reloadStart = 0;
-    const RELOAD_MS = 850;
     let lastShot = 0;
     let holdingFire = false;
 
@@ -481,7 +537,7 @@
     let kos = 0;
     let streak = 0;
 
-    // Adaptive AI throttling (keeps 60 FPS smooth)
+    // Adaptive AI throttling (locked 60 FPS smoothness)
     let nextDetectAt = 0;
     let lastDetectTs = 0;
     let lastVideoTime = -1;
@@ -492,66 +548,118 @@
     let aimTouchId = null;
     let prevTX = 0, prevTY = 0;
 
-    // POV Weapon & Firing FX State
+    // POV Weapon, Pan Swing & FX State
     let recoil = 0;
     let slideKick = 0;
     let muzzleAt = 0;
+    let panSwingStart = -9999;
+    const PAN_SWING_MS = 320;
     let hitMarkAt = 0;
     let hitMarkHead = false;
     let calloutTimer = null;
-    let muzzleWorld = { x: window.innerWidth * 0.62, y: window.innerHeight * 0.72 };
+    let muzzleWorld = { x: window.innerWidth * 0.63, y: window.innerHeight * 0.7 };
 
-    let tracers = [];  // { x1, y1, x2, y2, born, life }
-    let puffs = [];    // { x, y, vx, vy, r, alpha, born, life }
-    let shells = [];   // { x, y, vx, vy, rot, vrot, born, life }
+    let tracers = [];
+    let puffs = [];
+    let shells = [];
+    let popups = [];
 
-    // 100% Invisible Human Hitboxes (ZERO visual markings drawn on humans)
-    let targets = [];  // { lm, targetLm, cx, cy, hp, dead, deadAt, lastSeen }
+    // Tracked People (ZERO body colors — ONLY floating HP bar above head)
+    let targets = []; // { lm, targetLm, cx, cy, hp, dead, deadAt, lastSeen }
 
-    // Pre-cached Web Audio (zero lag during rapid fire)
+    // Pre-cached Web Audio
     let audioCtx = null;
-    let shotBuf = null;
+    let noiseBuf = null;
 
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const len = Math.floor(audioCtx.sampleRate * 0.18);
-        shotBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-        const ch = shotBuf.getChannelData(0);
+        const len = Math.floor(audioCtx.sampleRate * 0.32);
+        noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) {
-          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
         }
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
-    function playGunshot(isAuto) {
-      if (muted || !audioCtx || !shotBuf) return;
+    function playGunshot(id) {
+      if (muted || !audioCtx || !noiseBuf) return;
       const now = audioCtx.currentTime;
+      const dur = id === "sniper" ? 0.30 : id === "shotgun" ? 0.25 : id === "smg" ? 0.09 : 0.14;
+
       const src = audioCtx.createBufferSource();
-      src.buffer = shotBuf;
+      src.buffer = noiseBuf;
       const flt = audioCtx.createBiquadFilter();
       flt.type = "bandpass";
-      flt.frequency.value = isAuto ? 1750 : 1280;
+      flt.frequency.value = id === "shotgun" ? 680 : id === "sniper" ? 1100 : id === "smg" ? 1800 : 1320;
       const g = audioCtx.createGain();
-      g.gain.setValueAtTime(isAuto ? 0.44 : 0.58, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + (isAuto ? 0.09 : 0.14));
+      g.gain.setValueAtTime(id === "shotgun" || id === "sniper" ? 0.78 : (id === "smg" ? 0.42 : 0.56), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       src.connect(flt);
       flt.connect(g);
       g.connect(audioCtx.destination);
       src.start(now);
+      src.stop(now + dur);
 
       const osc = audioCtx.createOscillator();
       const og = audioCtx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(isAuto ? 240 : 195, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
-      og.gain.setValueAtTime(0.38, now);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.frequency.setValueAtTime(id === "shotgun" ? 145 : id === "sniper" ? 190 : id === "smg" ? 245 : 200, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.1);
+      og.gain.setValueAtTime(id === "shotgun" || id === "sniper" ? 0.68 : 0.36, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(og);
       og.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.095);
+      osc.stop(now + 0.12);
+
+      if (id === "shotgun" || id === "sniper") {
+        setTimeout(() => playClick(0.24), 220);
+      }
+    }
+
+    // Iconic Cast-Iron Pan Whoosh & Metallic CLANG!
+    function playPanWhoosh() {
+      if (muted || !audioCtx || !noiseBuf) return;
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.setValueAtTime(320, now);
+      flt.frequency.exponentialRampToValueAtTime(950, now + 0.09);
+      flt.frequency.exponentialRampToValueAtTime(240, now + 0.18);
+      flt.Q.value = 1.6;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.35, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(audioCtx.destination);
+      src.start(now);
+      src.stop(now + 0.2);
+    }
+
+    function playPanClang(isHead) {
+      if (muted || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Inharmonic metallic partials = classic frying pan BONK/CLANG!
+      const freqs = isHead ? [510, 825, 1390, 2120] : [415, 675, 1140, 1780];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.38);
+        g.gain.setValueAtTime(0.32 / (idx + 1), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (0.38 - idx * 0.05));
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      });
     }
 
     function playHit(isHead) {
@@ -586,7 +694,7 @@
       osc.stop(now + 0.24);
     }
 
-    function playClick() {
+    function playClick(vol = 0.16) {
       if (muted || !audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -594,7 +702,7 @@
       osc.type = "square";
       osc.frequency.setValueAtTime(720, now);
       osc.frequency.exponentialRampToValueAtTime(280, now + 0.04);
-      g.gain.setValueAtTime(0.16, now);
+      g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
       osc.connect(g);
       g.connect(audioCtx.destination);
@@ -602,11 +710,36 @@
       osc.stop(now + 0.055);
     }
 
-    function updateAmmoUI() {
-      const m = MODES[modeIdx];
-      ammoBtn.innerHTML = reloading
-        ? `RLD<span>...</span>`
-        : `${ammo}<span>/${m.mag}</span>`;
+    // Safe rounded rect helper for all browsers
+    function rRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function updateWeaponUI() {
+      const w = WEAPONS[wIdx];
+      weaponBtns.forEach((b, i) => b.classList.toggle("active", i === wIdx));
+
+      if (w.melee) {
+        ammoBtn.innerHTML = `<span class="w-tag">CAST-IRON PAN</span> MELEE <span class="w-max">∞</span>`;
+        fireBtn.textContent = "SWING";
+        fireBtn.classList.add("pan-mode");
+      } else {
+        ammoBtn.innerHTML = reloading
+          ? `<span class="w-tag">${w.name}</span> RELOAD…`
+          : `<span class="w-tag">${w.name}</span> ${w.ammo}<span class="w-max">/${w.mag}</span>`;
+        fireBtn.textContent = "FIRE";
+        fireBtn.classList.remove("pan-mode");
+      }
     }
 
     function updateStreakUI() {
@@ -619,19 +752,20 @@
     }
 
     function triggerReload() {
-      const m = MODES[modeIdx];
-      if (reloading || ammo === m.mag) return;
+      const w = WEAPONS[wIdx];
+      if (w.melee || reloading || w.ammo === w.mag) return;
       reloading = true;
       reloadStart = performance.now();
-      playClick();
-      updateAmmoUI();
+      playClick(0.2);
+      updateWeaponUI();
+      const idxAtStart = wIdx;
       setTimeout(() => {
-        if (!reloading) return;
-        ammo = MODES[modeIdx].mag;
+        if (!reloading || wIdx !== idxAtStart) return;
+        w.ammo = w.mag;
         reloading = false;
-        playClick();
-        updateAmmoUI();
-      }, RELOAD_MS);
+        playClick(0.24);
+        updateWeaponUI();
+      }, w.reloadMs);
     }
 
     function showCallout(title, sub) {
@@ -727,16 +861,16 @@
       return { msX, msY, mhX, mhY, shoulderW, scale, hx, hy, headR, cx: (msX + mhX) * 0.5, cy: (msY + mhY) * 0.5 };
     }
 
-    function checkHit(t, px, py) {
+    function checkHit(t, px, py, pad = 1.0) {
       const pts = t.lm;
       const m = getMetrics(pts);
-      if (Math.hypot(px - m.hx, py - m.hy) <= m.headR * 1.2) return "HEAD";
-      const torsoR = Math.max(m.shoulderW * 0.56, m.scale * 0.46);
+      if (Math.hypot(px - m.hx, py - m.hy) <= m.headR * 1.2 * pad) return "HEAD";
+      const torsoR = Math.max(m.shoulderW * 0.56, m.scale * 0.46) * pad;
       if (distToSeg(px, py, m.msX, m.msY, m.mhX, m.mhY) <= torsoR) return "TORSO";
       for (let i = 0; i < LIMBS.length; i++) {
         const [aI, bI, mult] = LIMBS[i];
         const a = pts[aI], b = pts[bI];
-        if (a.v > 0.3 && b.v > 0.3 && distToSeg(px, py, a.x, a.y, b.x, b.y) <= Math.max(14, m.scale * mult)) {
+        if (a.v > 0.3 && b.v > 0.3 && distToSeg(px, py, a.x, a.y, b.x, b.y) <= Math.max(14, m.scale * mult) * pad) {
           return "LIMB";
         }
       }
@@ -773,7 +907,7 @@
 
       targets = targets.filter(t => {
         if (now - t.lastSeen > 2000) return false;
-        if (t.dead && now - t.deadAt > 2500) {
+        if (t.dead && now - t.deadAt > 2600) {
           t.dead = false;
           t.hp = 100;
         }
@@ -781,31 +915,102 @@
       });
     }
 
-    // --- FIRST-PERSON POV HAND & WEAPON (LIGHTWEIGHT 60 FPS) ---
-    function drawPOVHandAndGun(now) {
+    // --- FIRST-PERSON POV HAND + ALL 5 WEAPONS (INCLUDING CAST-IRON PAN) ---
+    function drawPOVHandAndWeapon(now) {
+      const w = WEAPONS[wIdx];
       const sw = canvas.width;
       const sh = canvas.height;
-      const isAuto = modeIdx === 1;
-
-      // Scale gracefully for any landscape phone screen
       const unit = Math.min(sh / 390, 1.25);
 
-      // Anchor between center and right FIRE button so buttons stay 100% clear
-      const anchorX = sw * 0.61;
+      const anchorX = sw * 0.64;
       const anchorY = sh + 8 * unit;
-
-      // Subtle aiming tilt & idle breathing sway
       const dx = (aimX - anchorX) / sw;
       const dy = (aimY - sh * 0.5) / sh;
       const swayX = Math.sin(now * 0.0026) * 3 * unit;
       const swayY = Math.cos(now * 0.0052) * 2.2 * unit;
 
       let reloadDip = 0;
-      if (reloading) {
-        const p = Math.min(1, (now - reloadStart) / RELOAD_MS);
+      if (reloading && !w.melee) {
+        const p = Math.min(1, (now - reloadStart) / w.reloadMs);
         reloadDip = Math.sin(p * Math.PI) * 105 * unit;
       }
 
+      // Cast-Iron Pan Rendering & Swing Animation
+      if (w.id === "pan") {
+        let swingT = 0;
+        const elapsed = now - panSwingStart;
+        if (elapsed >= 0 && elapsed < PAN_SWING_MS) {
+          const p = elapsed / PAN_SWING_MS;
+          // Fast whip forward (0 -> 0.35), smooth return (0.35 -> 1)
+          swingT = p < 0.35 ? Math.sin((p / 0.35) * Math.PI * 0.5) : Math.cos(((p - 0.35) / 0.65) * Math.PI * 0.5);
+        }
+
+        const px = anchorX + 34 * unit + dx * 45 * unit + swayX - swingT * 145 * unit;
+        const py = anchorY + dy * 20 * unit + swayY - swingT * 42 * unit;
+        const rot = 0.16 + dx * 0.25 - swingT * 1.18;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.scale(unit, unit);
+
+        // Forearm sleeve
+        ctx.fillStyle = "#171a20";
+        ctx.beginPath();
+        ctx.moveTo(-20, 26); ctx.lineTo(36, 26); ctx.lineTo(22, -40); ctx.lineTo(-14, -36);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cast-iron pan handle
+        ctx.fillStyle = "#1c1f24";
+        rRect(-9, -112, 18, 96, 6);
+        ctx.fill();
+        ctx.fillStyle = "#2d333d";
+        ctx.fillRect(-4, -106, 8, 60);
+
+        // Pan circular cast-iron skillet head
+        // Outer iron rim
+        ctx.fillStyle = "#15181d";
+        ctx.beginPath();
+        ctx.ellipse(0, -162, 64, 58, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rim metallic highlight
+        ctx.strokeStyle = "#4b5563";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Inner dark seasoned iron dish
+        ctx.fillStyle = "#22262e";
+        ctx.beginPath();
+        ctx.ellipse(0, -162, 52, 46, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle sheen arc on iron surface
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -162, 38, -Math.PI * 0.8, -Math.PI * 0.25);
+        ctx.stroke();
+
+        // Gloved hand gripping pan handle
+        ctx.fillStyle = "#2b2f38";
+        rRect(-21, -66, 42, 44, 11);
+        ctx.fill();
+        ctx.fillStyle = "#3b4250";
+        for (let f = 0; f < 3; f++) {
+          rRect(-22, -62 + f * 12, 16, 9, 4);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#343a47";
+        rRect(8, -72, 12, 24, 5);
+        ctx.fill();
+
+        ctx.restore();
+        return;
+      }
+
+      // Firearms Rendering (Pistol, SMG, Shotgun, Sniper)
       const gx = anchorX + dx * 55 * unit + swayX;
       const gy = anchorY + dy * 24 * unit + swayY + recoil * 1.45 * unit + reloadDip;
       const angle = dx * 0.42 - 0.10 - recoil * 0.006;
@@ -815,98 +1020,118 @@
       ctx.rotate(angle);
       ctx.scale(unit, unit);
 
-      // 1. Tactical Forearm & Sleeve entering from bottom-right
+      // Tactical forearm sleeve
       ctx.fillStyle = "#171a20";
       ctx.beginPath();
-      ctx.moveTo(-24, 24);
-      ctx.lineTo(42, 24);
-      ctx.lineTo(28, -42);
-      ctx.lineTo(-16, -38);
+      ctx.moveTo(-24, 24); ctx.lineTo(42, 24); ctx.lineTo(28, -42); ctx.lineTo(-16, -38);
       ctx.closePath();
       ctx.fill();
 
-      // 2. Pistol / Compact SMG Body & Grip
-      // Lower grip frame
-      ctx.fillStyle = "#1f232b";
-      ctx.fillRect(-16, -78, 32, 62);
+      let muzzleLocalY = -134;
 
-      // Extended lower rail & barrel shroud for AUTO SMG
-      const barrelTop = isAuto ? -158 : -130;
-      ctx.fillStyle = "#262b35";
-      ctx.fillRect(-17, barrelTop + 14, 34, isAuto ? 102 : 76);
+      if (w.id === "pistol") {
+        ctx.fillStyle = "#1f232b";
+        ctx.fillRect(-16, -78, 32, 62);
+        ctx.fillStyle = "#262b35";
+        ctx.fillRect(-17, -116, 34, 76);
+        ctx.fillStyle = "#0b0d11";
+        ctx.fillRect(2, -96, 13, 24);
 
-      // Ejection port cutout (visible when slide kicks back)
-      ctx.fillStyle = "#0b0d11";
-      ctx.fillRect(2, -96, 13, 24);
-
-      // Reciprocating Top Metallic Slide (snaps back on each shot)
-      const slideY = barrelTop + slideKick * 1.2;
-      const slideGrad = ctx.createLinearGradient(-15, 0, 15, 0);
-      slideGrad.addColorStop(0, "#1c2028");
-      slideGrad.addColorStop(0.45, "#4b5563");
-      slideGrad.addColorStop(0.55, "#64748b");
-      slideGrad.addColorStop(1, "#181b22");
-      ctx.fillStyle = slideGrad;
-      ctx.fillRect(-15, slideY, 30, isAuto ? 104 : 84);
-
-      // Slide serrations (clean tactical detail)
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      for (let sy = slideY + 56; sy <= slideY + 72; sy += 5) {
-        ctx.fillRect(-14, sy, 28, 2);
-      }
-
-      // Iron Sights (Front & Rear subtle night-sight dots)
-      ctx.fillStyle = "#0f1116";
-      ctx.fillRect(-13, slideY + 74, 8, 8);
-      ctx.fillRect(5, slideY + 74, 8, 8);
-      ctx.fillRect(-3, slideY + 2, 6, 7);
-      ctx.fillStyle = "#e5e7eb";
-      ctx.fillRect(-10, slideY + 77, 2.5, 2.5);
-      ctx.fillRect(7.5, slideY + 77, 2.5, 2.5);
-      ctx.fillRect(-1.2, slideY + 4, 2.4, 2.5);
-
-      // Barrel tip for AUTO mode
-      if (isAuto) {
+        const slideY = -130 + slideKick * 1.1;
+        ctx.fillStyle = "#3f4756";
+        ctx.fillRect(-15, slideY, 30, 84);
+        ctx.fillStyle = "#5b6475";
+        ctx.fillRect(-9, slideY, 18, 76);
+        // Sights
+        ctx.fillStyle = "#e5e7eb";
+        ctx.fillRect(-10, slideY + 75, 3, 3);
+        ctx.fillRect(7, slideY + 75, 3, 3);
+        ctx.fillRect(-1.5, slideY + 3, 3, 3);
+        muzzleLocalY = -134;
+      } else if (w.id === "smg") {
+        // Compact dark Micro SMG + extended barrel shroud
+        ctx.fillStyle = "#181b22";
+        ctx.fillRect(-19, -148, 38, 120);
+        const boltY = -148 + slideKick * 0.9;
+        ctx.fillStyle = "#374151";
+        ctx.fillRect(-12, boltY, 24, 96);
         ctx.fillStyle = "#111318";
-        ctx.fillRect(-7, barrelTop - 16, 14, 18);
+        ctx.fillRect(-7, -172, 14, 26);
+        // Red dot sight box
+        ctx.fillStyle = "#0f1116";
+        ctx.fillRect(-9, -76, 18, 16);
+        ctx.fillStyle = "#ff3b30";
+        ctx.fillRect(-2, -70, 4, 4);
+        muzzleLocalY = -176;
+      } else if (w.id === "shotgun") {
+        // Heavy tactical shotgun + pump forend
+        ctx.fillStyle = "#191c22";
+        ctx.fillRect(-20, -104, 40, 108);
+        // Pump grip (warm tactical brown-grey)
+        const pumpShift = slideKick * 1.2;
+        ctx.fillStyle = "#4b382a";
+        rRect(-18, -158 + pumpShift, 36, 56, 6);
+        ctx.fill();
+        // Ribbed pump lines
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        for (let y = -150 + pumpShift; y <= -112 + pumpShift; y += 8) {
+          ctx.fillRect(-16, y, 32, 3);
+        }
+        // Heavy twin barrel
+        ctx.fillStyle = "#4b5563";
+        ctx.fillRect(-12, -192, 24, 44);
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-7, -192, 14, 10);
+        muzzleLocalY = -196;
+      } else if (w.id === "sniper") {
+        // Tactical bolt-action sniper + scope
+        ctx.fillStyle = "#1a201c"; // Matte olive-dark chassis
+        ctx.fillRect(-17, -118, 34, 120);
+        ctx.fillStyle = "#374151";
+        ctx.fillRect(-6, -214, 12, 104);
+        // Muzzle brake
+        ctx.fillStyle = "#1f2937";
+        ctx.fillRect(-10, -222, 20, 12);
+        // Scope body + optic glint
+        ctx.fillStyle = "#111827";
+        ctx.beginPath();
+        ctx.arc(0, -112, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.beginPath();
+        ctx.arc(0, -112, 13, 0, Math.PI * 2);
+        ctx.fill();
+        muzzleLocalY = -226;
       }
 
-      // 3. First-Person Hand & Fingers Gripping the Weapon
-      // Palm & right hand wrap
-      ctx.fillStyle = "#2b2f38"; // Matte tactical glove
-      ctx.beginPath();
-      ctx.roundRect(-24, -56, 48, 44, 12);
+      // Gloved Hand Gripping Weapon
+      ctx.fillStyle = "#2b2f38";
+      rRect(-24, -56, 48, 44, 12);
       ctx.fill();
-
-      // Gripping fingers across left side of handle
       ctx.fillStyle = "#373d49";
       for (let f = 0; f < 3; f++) {
-        ctx.beginPath();
-        ctx.roundRect(-25, -52 + f * 12, 16, 9, 4);
+        rRect(-25, -52 + f * 12, 16, 9, 4);
         ctx.fill();
       }
-
-      // Left thumb tucked along side of frame (natural two-hand POV stance)
       ctx.fillStyle = "#3f4654";
-      ctx.beginPath();
-      ctx.roundRect(-22, -74, 11, 26, 5);
+      rRect(-22, -74, 11, 26, 5);
       ctx.fill();
-
-      // Right thumb wrapping behind grip
       ctx.fillStyle = "#333945";
-      ctx.beginPath();
-      ctx.roundRect(10, -64, 13, 24, 6);
+      rRect(10, -64, 13, 24, 6);
       ctx.fill();
 
-      // 4. Realistic Brief Muzzle Flash right at the Barrel Tip
-      const muzzleLocalY = isAuto ? barrelTop - 18 : barrelTop - 4;
-      if (now - muzzleAt < 45) {
+      // Brief Muzzle Flash at Barrel Tip
+      if (now - muzzleAt < 46) {
         ctx.save();
         ctx.translate(0, muzzleLocalY);
-        ctx.fillStyle = "rgba(255, 165, 35, 0.85)";
+        const big = w.id === "shotgun" || w.id === "sniper";
+        ctx.fillStyle = "rgba(255, 165, 35, 0.88)";
         ctx.beginPath();
         for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? (isAuto ? 24 : 30) * (0.8 + Math.random() * 0.35) : 7;
+          const r = i % 2 === 0 ? (big ? 38 : 26) * (0.8 + Math.random() * 0.35) : 8;
           const a = (i * Math.PI) / 5;
           const fx = Math.cos(a) * r;
           const fy = Math.sin(a) * r;
@@ -914,42 +1139,104 @@
         }
         ctx.closePath();
         ctx.fill();
-
         ctx.fillStyle = "#fff8dc";
         ctx.beginPath();
-        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.arc(0, 0, big ? 11 : 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
       ctx.restore();
 
-      // Save world-space muzzle coordinates for tracer & shell origin
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
       muzzleWorld.x = gx - sinA * (muzzleLocalY * unit);
       muzzleWorld.y = gy + cosA * (muzzleLocalY * unit);
     }
 
-    // --- SHOOTING ---
-    function fire() {
+    // --- ATTACK (SHOOT OR PAN SWING) ---
+    function attack() {
       const now = performance.now();
-      const m = MODES[modeIdx];
-      if (reloading || now - lastShot < m.rate) return;
-      if (ammo <= 0) { triggerReload(); return; }
+      const w = WEAPONS[wIdx];
+      if (reloading || now - lastShot < w.rate) return;
 
       initAudio();
-      lastShot = now;
-      ammo--;
-      updateAmmoUI();
 
-      playGunshot(m.auto);
-      recoil = Math.min(26, recoil + m.recoil);
+      // Handle Cast-Iron Pan Swing
+      if (w.melee) {
+        lastShot = now;
+        panSwingStart = now;
+        if (navigator.vibrate) navigator.vibrate(25);
+
+        // Generous swing arc around crosshair
+        let hitTarget = null;
+        let zone = null;
+        const probes = [
+          [aimX, aimY],
+          [aimX - 24, aimY], [aimX + 24, aimY],
+          [aimX, aimY - 24], [aimX, aimY + 24]
+        ];
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          if (now - t.lastSeen > 500 || t.dead) continue;
+          for (let p = 0; p < probes.length; p++) {
+            const z = checkHit(t, probes[p][0], probes[p][1], 1.25);
+            if (z) {
+              hitTarget = t;
+              zone = z;
+              if (z === "HEAD") break;
+            }
+          }
+          if (hitTarget) break;
+        }
+
+        if (hitTarget) {
+          const isHead = zone === "HEAD";
+          playPanClang(isHead);
+          hitMarkAt = now;
+          hitMarkHead = isHead;
+          if (navigator.vibrate) navigator.vibrate(isHead ? 70 : 45);
+
+          const dmg = isHead ? 100 : w.dmg;
+          hitTarget.hp = Math.max(0, hitTarget.hp - dmg);
+          popups.push({
+            text: isHead ? `CLANG! KO` : `CLANG! -${dmg}`,
+            x: aimX, y: aimY - 16,
+            color: "#ffd60a",
+            born: now, life: 700
+          });
+
+          if (hitTarget.hp === 0) {
+            hitTarget.dead = true;
+            hitTarget.deadAt = now;
+            kos++;
+            streak++;
+            const bonus = (isHead ? 200 : 150) * Math.min(4, streak);
+            score += bonus;
+            scoreVal.textContent = score;
+            koVal.textContent = kos;
+            updateStreakUI();
+            showCallout("PAN KO!", `+${bonus} PTS`);
+          }
+        } else {
+          playPanWhoosh();
+        }
+        return;
+      }
+
+      // Handle Firearms
+      if (w.ammo <= 0) { triggerReload(); return; }
+
+      lastShot = now;
+      w.ammo--;
+      updateWeaponUI();
+
+      playGunshot(w.id);
+      recoil = Math.min(34, recoil + w.recoil);
       slideKick = 14;
       muzzleAt = now;
-      if (navigator.vibrate) navigator.vibrate(m.auto ? 14 : 28);
+      if (navigator.vibrate) navigator.vibrate(w.auto ? 14 : 30);
 
-      // Eject brass shell casing out right side of slide
       shells.push({
         x: muzzleWorld.x + 14,
         y: muzzleWorld.y + 38,
@@ -961,80 +1248,98 @@
         life: 520
       });
 
-      const sx = aimX + (Math.random() - 0.5) * m.spread * 2;
-      const sy = aimY + (Math.random() - 0.5) * m.spread * 2;
+      const dmgMap = new Map();
+      let anyHit = false;
+      let anyHead = false;
 
-      // Bullet trail from POV barrel tip to target
-      tracers.push({
-        x1: muzzleWorld.x,
-        y1: muzzleWorld.y,
-        x2: sx, y2: sy,
-        born: now, life: 68
-      });
+      for (let p = 0; p < w.pellets; p++) {
+        const sx = aimX + (Math.random() - 0.5) * w.spread * 2;
+        const sy = aimY + (Math.random() - 0.5) * w.spread * 2;
 
-      // Invisible full-body hit check (NO markings on human)
-      let hitTarget = null;
-      let zone = null;
-      for (let i = 0; i < targets.length; i++) {
-        const t = targets[i];
-        if (now - t.lastSeen > 500 || t.dead) continue;
-        zone = checkHit(t, sx, sy);
-        if (zone) { hitTarget = t; break; }
-      }
-
-      // Brief, neutral natural impact puff (no colored overlays painted on human)
-      const puffCount = hitTarget ? 6 : 3;
-      for (let i = 0; i < puffCount; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 1.4 + Math.random() * (hitTarget ? 3.2 : 1.8);
-        puffs.push({
-          x: sx, y: sy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 0.6,
-          r: hitTarget ? (2.2 + Math.random() * 2) : 1.5,
-          alpha: hitTarget ? 0.8 : 0.45,
+        tracers.push({
+          x1: muzzleWorld.x, y1: muzzleWorld.y,
+          x2: sx, y2: sy,
+          color: w.tracerCol,
           born: now,
-          life: hitTarget ? 210 : 140
+          life: w.id === "sniper" ? 130 : 68
         });
+
+        let pelletHit = false;
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          if (now - t.lastSeen > 500 || t.dead) continue;
+          const zone = checkHit(t, sx, sy, 1.0);
+          if (zone) {
+            pelletHit = true;
+            anyHit = true;
+            const isHead = zone === "HEAD";
+            if (isHead) anyHead = true;
+            const dmg = Math.round(w.dmg * (isHead ? w.headMult : (zone === "LIMB" ? 0.8 : 1)));
+            const prev = dmgMap.get(t) || { dmg: 0, head: false, x: sx, y: sy };
+            prev.dmg += dmg;
+            prev.head = prev.head || isHead;
+            dmgMap.set(t, prev);
+            break;
+          }
+        }
+
+        const puffCount = pelletHit ? 4 : 2;
+        for (let j = 0; j < puffCount; j++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1.4 + Math.random() * (pelletHit ? 3 : 1.6);
+          puffs.push({
+            x: sx, y: sy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.5,
+            r: pelletHit ? 2.4 : 1.5,
+            alpha: pelletHit ? 0.78 : 0.42,
+            born: now,
+            life: pelletHit ? 200 : 130
+          });
+        }
       }
-      if (puffs.length > 40) puffs.splice(0, puffs.length - 40);
+      if (puffs.length > 42) puffs.splice(0, puffs.length - 42);
 
-      if (hitTarget) {
-        const isHead = zone === "HEAD";
+      if (anyHit) {
         hitMarkAt = now;
-        hitMarkHead = isHead;
-        playHit(isHead);
+        hitMarkHead = anyHead;
+        playHit(anyHead);
+      }
 
-        const dmg = Math.round(m.dmg * (isHead ? m.headMult : (zone === "LIMB" ? 0.8 : 1)));
-        hitTarget.hp = Math.max(0, hitTarget.hp - dmg);
+      for (const [t, info] of dmgMap.entries()) {
+        t.hp = Math.max(0, t.hp - info.dmg);
+        popups.push({
+          text: info.head ? `HEAD -${info.dmg}` : `-${info.dmg}`,
+          x: info.x, y: info.y - 14,
+          color: info.head ? "#ff3b30" : "#ffffff",
+          born: now, life: 650
+        });
 
-        if (hitTarget.hp === 0) {
-          hitTarget.dead = true;
-          hitTarget.deadAt = now;
+        if (t.hp === 0 && !t.dead) {
+          t.dead = true;
+          t.deadAt = now;
           kos++;
           streak++;
-          const bonus = (isHead ? 150 : 100) * Math.min(4, streak);
+          const bonus = (info.head ? 150 : 100) * Math.min(4, streak);
           score += bonus;
           scoreVal.textContent = score;
           koVal.textContent = kos;
           updateStreakUI();
           playKO();
-          showCallout(isHead ? "HEADSHOT KO" : "TARGET DOWN", `+${bonus} PTS`);
-        } else if (isHead) {
-          showCallout("HEADSHOT", `-${dmg}`);
+          showCallout(info.head ? "HEADSHOT KO" : "TARGET DOWN", `+${bonus} PTS`);
         }
       }
 
-      if (ammo === 0) setTimeout(triggerReload, 180);
+      if (w.ammo === 0) setTimeout(triggerReload, 200);
     }
 
     // --- 60 FPS RENDER LOOP ---
     function render(now) {
-      if (holdingFire && MODES[modeIdx].auto) fire();
+      if (holdingFire && WEAPONS[wIdx].auto) attack();
       recoil *= 0.78;
       slideKick *= 0.68;
 
-      // Invisible background body detection (adaptive throttling = zero hang)
+      // Adaptive AI body detection (zero hang)
       if (poseLandmarker && now >= nextDetectAt && video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const t0 = performance.now();
@@ -1067,27 +1372,59 @@
         updateTargets(poses, now);
       }
 
-      // Smoothly update invisible targets (NO drawing on humans whatsoever!)
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Update hidden body targets & draw ONLY a clean floating life bar above their head
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
         if (now - t.lastSeen > 500) continue;
+
         for (let k = 0; k < 33; k++) {
           t.lm[k].x += (t.targetLm[k].x - t.lm[k].x) * 0.38;
           t.lm[k].y += (t.targetLm[k].y - t.lm[k].y) * 0.38;
           t.lm[k].v = t.targetLm[k].v;
         }
+
+        const m = getMetrics(t.lm);
+        const bw = Math.max(58, Math.min(96, m.scale * 0.95));
+        const bh = 8;
+        const bx = m.hx - bw * 0.5;
+        const by = Math.max(22, m.hy - m.headR - 20);
+
+        let col = "#34c759";
+        if (t.dead || t.hp <= 25) col = "#ff3b30";
+        else if (t.hp <= 50) col = "#ffd60a";
+
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        rRect(bx - 2, by - 2, bw + 4, bh + 4, 4);
+        ctx.fill();
+
+        if (t.hp > 0) {
+          ctx.fillStyle = col;
+          rRect(bx, by, bw * (t.hp / 100), bh, 3);
+          ctx.fill();
+        }
+
+        ctx.font = "900 11px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        const label = t.dead ? "OUT" : `${t.hp}%`;
+        ctx.strokeText(label, m.hx, by - 5);
+        ctx.fillStyle = t.dead ? "#ff3b30" : "#ffffff";
+        ctx.fillText(label, m.hx, by - 5);
+        ctx.restore();
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // 1. Bullet Streaks
+      // 2. Bullet Streaks
       for (let i = tracers.length - 1; i >= 0; i--) {
         const tr = tracers[i];
         const p = (now - tr.born) / tr.life;
         if (p >= 1) { tracers.splice(i, 1); continue; }
         ctx.save();
-        ctx.globalAlpha = (1 - p) * 0.7;
-        ctx.strokeStyle = "#ffe6a7";
+        ctx.globalAlpha = (1 - p) * 0.72;
+        ctx.strokeStyle = tr.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(tr.x1 + (tr.x2 - tr.x1) * p * 0.45, tr.y1 + (tr.y2 - tr.y1) * p * 0.45);
@@ -1096,7 +1433,7 @@
         ctx.restore();
       }
 
-      // 2. Subtle Natural Impact Puffs
+      // 3. Subtle Impact Puffs
       for (let i = puffs.length - 1; i >= 0; i--) {
         const pf = puffs[i];
         const p = (now - pf.born) / pf.life;
@@ -1113,7 +1450,7 @@
         ctx.restore();
       }
 
-      // 3. Ejected Brass Shell Casings
+      // 4. Ejected Brass Shell Casings
       for (let i = shells.length - 1; i >= 0; i--) {
         const shl = shells[i];
         const p = (now - shl.born) / shl.life;
@@ -1131,33 +1468,66 @@
         ctx.restore();
       }
 
-      // 4. First-Person POV Hand + Weapon
-      drawPOVHandAndGun(now);
+      // 5. Floating Damage / CLANG Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const fp = popups[i];
+        const p = (now - fp.born) / fp.life;
+        if (p >= 1) { popups.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.font = "900 18px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#000";
+        ctx.strokeText(fp.text, fp.x, fp.y - p * 36);
+        ctx.fillStyle = fp.color;
+        ctx.fillText(fp.text, fp.x, fp.y - p * 36);
+        ctx.restore();
+      }
 
-      // 5. Clean Movable Crosshair (Crisp white + tactile X hitmarker on hit)
-      const gap = 7 + recoil * 0.45;
+      // 6. First-Person POV Hand + Weapon / Pan
+      drawPOVHandAndWeapon(now);
+
+      // 7. Movable Crosshair (adapts for Shotgun spread / Pan ring)
+      const w = WEAPONS[wIdx];
+      const gap = (w.id === "shotgun" ? 16 : 7) + recoil * 0.45;
       ctx.save();
       ctx.translate(aimX, aimY - recoil * 0.35);
 
-      ctx.strokeStyle = "rgba(0,0,0,0.8)";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -gap - 9); ctx.lineTo(0, -gap);
-      ctx.moveTo(0, gap); ctx.lineTo(0, gap + 9);
-      ctx.moveTo(-gap - 9, 0); ctx.lineTo(-gap, 0);
-      ctx.moveTo(gap, 0); ctx.lineTo(gap + 9, 0);
-      ctx.stroke();
+      if (w.melee) {
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffd60a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#ffd60a";
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = "rgba(0,0,0,0.8)";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -gap - 9); ctx.lineTo(0, -gap);
+        ctx.moveTo(0, gap); ctx.lineTo(0, gap + 9);
+        ctx.moveTo(-gap - 9, 0); ctx.lineTo(-gap, 0);
+        ctx.moveTo(gap, 0); ctx.lineTo(gap + 9, 0);
+        ctx.stroke();
 
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
 
-      ctx.beginPath();
-      ctx.arc(0, 0, 2, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, 2, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
 
-      // Tactile X Hitmarker when a bullet lands on a person
+      // Tactile X Hitmarker on Hit
       if (now - hitMarkAt < 150) {
         ctx.globalAlpha = 1 - (now - hitMarkAt) / 150;
         ctx.strokeStyle = hitMarkHead ? "#ff3b30" : "#ffffff";
@@ -1170,13 +1540,13 @@
         ctx.stroke();
       }
 
-      if (reloading) {
-        const p = Math.min(1, (now - reloadStart) / RELOAD_MS);
+      if (reloading && !w.melee) {
+        const p = Math.min(1, (now - reloadStart) / w.reloadMs);
         ctx.globalAlpha = 0.9;
         ctx.strokeStyle = "#ffd60a";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 20, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * p);
+        ctx.arc(0, 0, 22, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * p);
         ctx.stroke();
       }
       ctx.restore();
@@ -1237,7 +1607,7 @@
         resize();
         aimX = canvas.width * 0.5;
         aimY = canvas.height * 0.48;
-        updateAmmoUI();
+        updateWeaponUI();
         loadTracker();
         requestAnimationFrame(render);
       } catch {
@@ -1250,19 +1620,19 @@
       e.stopPropagation();
       holdingFire = true;
       fireBtn.classList.add("firing");
-      fire();
+      attack();
     }, { passive: false });
     fireBtn.addEventListener("touchend", () => { holdingFire = false; fireBtn.classList.remove("firing"); });
     fireBtn.addEventListener("touchcancel", () => { holdingFire = false; fireBtn.classList.remove("firing"); });
-    fireBtn.addEventListener("mousedown", () => { holdingFire = true; fireBtn.classList.add("firing"); fire(); });
+    fireBtn.addEventListener("mousedown", () => { holdingFire = true; fireBtn.classList.add("firing"); attack(); });
 
-    modeBtn.addEventListener("click", () => {
-      modeIdx = (modeIdx + 1) % MODES.length;
-      reloading = false;
-      ammo = MODES[modeIdx].mag;
-      modeBtn.textContent = MODES[modeIdx].label;
-      playClick();
-      updateAmmoUI();
+    weaponBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        wIdx = Number(btn.dataset.w);
+        reloading = false;
+        playClick(0.18);
+        updateWeaponUI();
+      });
     });
 
     ammoBtn.addEventListener("click", triggerReload);
